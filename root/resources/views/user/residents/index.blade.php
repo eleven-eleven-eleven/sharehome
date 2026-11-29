@@ -1,87 +1,82 @@
 @extends('layouts.admin')
-@section('title','Share.app Residents')
+@section('title')
+  <div class="card-panel" style="background: var(--brand-light); font-weight:400;">
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">{{ __('app.residents.index.current_count') }}</div>
+    <div style="font-size:28px; font-weight:600; color:var(--text); line-height:1;">
+        {{ $residentCount }}<span style="font-size:14px; font-weight:400; color:var(--text-muted);"> {{ __('app.residents.index.unit_people') }}</span>
+    </div>
+  </div>
+@endsection
 
 @section('content')
 
-<h1>ShareMenbers</h1>
-<a href="{{ route('user.residents.create') }}"
-   style="display:inline-block; background:#2e7d32; color:white; text-decoration:none; border-radius:999px; padding:10px 24px; font-size:15px; font-weight:600; letter-spacing:0.5px; margin-bottom:20px;">
-    ＋ New registration
-</a>
-
-{{-- 全て/現住民/旧住民でフィルタリング --}}
-<div style="margin-bottom:20px;">
-    @foreach (['all' => 'All', 'current' => 'Current', 'former' => 'Old'] as $key => $label)
-        <a href="{{ route('user.residents.index', ['filter' => $key]) }}"
-           style="display:inline-block; padding:6px 18px; border-radius:999px; text-decoration:none; font-size:14px; margin-right:6px;
-                  {{ $filter === $key
-                      ? 'background:#2e7d32; color:white; font-weight:600;'
-                      : 'background:white; color:#2e7d32; border:1px solid #2e7d32;' }}">
-            {{ $label }}
-        </a>
-        <!--
-
-    //1周目 $key=all,$label=All
-    //2周目 $key=current,$label=Current
-    //3周目 $key=former,$label=Old
-        {{-- route()が引数内で指定されたルート名をUELへ変換する --}}
-        {{-- ここでのfilterはURLのパラメータ値ではなくパラメータ名。要は?filter=currentのfilter部分 --}}
-        //href=リンクの飛び先URLを指定する属性
-        //$filter=コントローラから渡された変数(ユーザーはどのフィルタを選んでいるか判断するための変数であり、)
-        //ユーザーはどのフィルタを選んでいるか判断するための変数であり、$filterがtrueのときにボタンは緑色(選択中)になるようにしてる
-        -->
-
-    @endforeach
+@php $myResident = auth()->user()->resident; @endphp
+@if($myResident)
+<div style="margin-bottom:12px;">
+    <a href="{{ route('user.residents.edit', $myResident) }}" class="btn btn-brand-outline">
+        {{ __('app.residents.index.edit_my_profile') }}
+    </a>
 </div>
+@endif
 
-<form method="GET" action="{{ url('user/residents') }}" style="margin: 10px 0;">
-    {{-- 検索時もフィルター状態を維持する --}}
-    <input type="hidden" name="filter" value="{{ $filter }}">
+{{-- ユーザー画面では現住民のみを表示する --}}
+<form method="GET" action="{{ url('user/residents') }}" style="display:flex; gap:8px; align-items:center; margin: 0 0 16px;">
+    <input type="hidden" name="floor" value="{{ $floor }}">
+    <input type="text" name="keyword" value="{{ $keyword }}" placeholder="{{ __('app.residents.index.search_placeholder') }}" style="max-width:260px;">
+    <button type="submit" class="btn btn-brand">{{ __('app.residents.index.search') }}</button>
 
-    <input type="text" name="keyword" value="{{ $keyword }}" placeholder="Search by name">
-    <button type="submit" class="btn btn-success">Search</button>
-
-    @if ($keyword)
-        <a href="{{ url('user/residents') }}?filter={{ $filter }}" class="btn btn-outline-secondary">Clear</a>
+    @if ($keyword || $floor)
+        <a href="{{ url('user/residents') }}" class="btn btn-brand-outline">{{ __('app.residents.index.clear') }}</a>
     @endif
 </form>
 
-<table class="table table-bordered table-hover" style="font-size: 18px; width:auto;" >
+<div class="card-panel" style="padding:0;">
+<table class="table table-hover" style="margin-bottom:0;">
     <tr>
-        <th style="white-space:nowrap;">Icon</th>
-        <th style="white-space:nowrap;">Name</th>
-        <th style="white-space:nowrap;">Work</th>
-        <th style="white-space:nowrap;">BirthPlace</th>
-        <th style="white-space:nowrap;">Age</th>
-        <th style="white-space:nowrap;">Registered by</th>
-        <th style="white-space:nowrap;">Action</th>
+        <th style="white-space:nowrap;">{{ __('app.residents.index.col_icon') }}</th>
+        <th style="white-space:nowrap;">{{ __('app.residents.index.col_name') }}</th>
+        <th style="white-space:nowrap; position:relative;">
+            <details>
+                <summary style="cursor:pointer; color:inherit; font:inherit; list-style:none;">
+                    @if($floor !== null && $floor !== '')
+                        {{ __('app.residents.index.room_header_filtered', ['floor' => __('app.residents.index.floor_label', ['n' => $floor])]) }}
+                    @else
+                        {{ __('app.residents.index.room_header_default') }}
+                    @endif
+                </summary>
+                <div style="position:absolute; top:100%; left:0; z-index:20; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:8px; min-width:120px;">
+                    <form method="GET" action="{{ url('user/residents') }}">
+                        <input type="hidden" name="keyword" value="{{ $keyword }}">
+                        <div style="display:flex; flex-direction:column; gap:4px;">
+                            <button type="submit" name="floor" value="" class="pill-link {{ ($floor === null || $floor === '') ? 'active' : '' }}" style="border:none; background:none; text-align:left; width:100%; cursor:pointer; {{ ($floor === null || $floor === '') ? 'background:var(--brand); color:white;' : '' }}">
+                                {{ __('app.residents.index.filter_all') }}
+                            </button>
+                            @foreach($floors as $f)
+                                <button type="submit" name="floor" value="{{ $f }}" class="pill-link" style="border:none; background:none; text-align:left; width:100%; cursor:pointer; {{ (string) $floor === (string) $f ? 'background:var(--brand); color:white;' : '' }}">
+                                    {{ __('app.residents.index.floor_label', ['n' => $f]) }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </form>
+                </div>
+            </details>
+        </th>
+        <th style="white-space:nowrap;">{{ __('app.residents.index.col_hobby') }}</th>
+        <th style="white-space:nowrap;">{{ __('app.residents.index.col_cant_eat') }}</th>
     </tr>
     @foreach($residents as $resident)
     <tr>
         <td>
             @if($resident->image_path)
-                <img src="{{ asset('storage/' . $resident->image_path) }}" width="80">
+                <img src="{{ asset('storage/' . $resident->image_path) }}" class="table-img-thumb">
             @endif
         </td>
-        <td><a href="{{ route('user.residents.show', $resident) }}">{{ $resident->name }}</a></td>
-        <td>{{ $resident->job }}</td>
-        <td>{{ $resident->birthplace }}</td>
-        <td>{{ $resident->age }}</td>
-        <td>{{ $resident->user?->name ?? '不明' }}</td>
-        <td>
-
-            @if($resident->user_id === auth()->id())
-            <a href="{{ route('user.residents.edit', $resident) }}">Edit</a>
-            <form action="{{ route('user.residents.destroy', $resident) }}" method="POST" style="display:inline">
-                @csrf
-                @method('DELETE')
-                <button type="submit" style="background: none; border:none;padding:0;color:#0d6efd;cursor: pointer;font-size:inherit;" >Delete</button>
-            </form>
-            @else
-            <span class="text-muted">編集不可</span>
-            @endif
-        </td>
+        <td><a href="{{ route('user.residents.show', $resident) }}" style="font-weight:600;">{{ $resident->name }}</a></td>
+        <td>{{ $resident->room_number }}</td>
+        <td>{{ $resident->likes }}</td>
+        <td>{{ $resident->cant_eat }}</td>
     </tr>
     @endforeach
 </table>
+</div>
 @endsection

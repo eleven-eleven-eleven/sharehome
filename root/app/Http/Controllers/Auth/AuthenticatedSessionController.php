@@ -30,11 +30,8 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         return  $request->user()->isAdmin()
-            ? redirect()->route('')
+            ? redirect()->route('admin.houses.select')
             : redirect()->route('user.index');
-
-            // ? redirect()->route('admin.index')
-            // : redirect()->route('user.index');
     }
 
     /**

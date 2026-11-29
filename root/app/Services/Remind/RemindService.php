@@ -19,16 +19,21 @@ class RemindService
         private LineNotifyService $lineNotifyService
     ) {}
 
-    //一覧取得(remind_dateの昇順)
-    public function getList(?string $category =null)
+    //一覧取得(remind_dateの昇順)。新着5件ずつページング表示する
+    //$keyword: タイトル or コメントとの部分一致検索
+    //$houseId: 絞り込み対象のハウス。常に適用する
+    public function getList(?string $category = null, ?string $keyword = null, ?int $houseId = null)
     {
-        $query = Remind::query()
-            ->when($category,fn($q) => $q->where('category',$category))
-            ->orderBy('remind_date','asc');
-
-        return $category
-            ? $query->paginate(10)->withQueryString()
-            : $query->limit(5)->get();
+        return Remind::query()
+            ->where('house_id', $houseId)
+            ->when($category, fn($q) => $q->where('category', $category))
+            ->when($keyword, fn($q) => $q->where(function ($q2) use ($keyword) {
+                $q2->where('title', 'like', "%{$keyword}%")
+                    ->orWhere('comment', 'like', "%{$keyword}%");
+            }))
+            ->orderBy('remind_date', 'asc')
+            ->paginate(5)
+            ->withQueryString();
     }
 
     //登録処理
@@ -60,6 +65,41 @@ class RemindService
         }
 
         $remind->delete();
+    }
+
+    //一覧テーブルに実際に存在するカテゴリ一覧を取得（絞り込みの選択肢用）
+    public function getCategories(?int $houseId = null)
+    {
+        return Remind::query()
+            ->where('house_id', $houseId)
+            ->whereNotNull('category')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+    }
+
+    //Home画面向け：未チェックの新着リマインドを新しい順に取得
+    public function getRecentUnchecked(?int $houseId = null, int $limit = 5)
+    {
+        return Remind::where('house_id', $houseId)
+            ->where('is_checked', false)
+            ->orderBy('created_at', 'desc')
+            ->limit($limit)
+            ->get();
+    }
+
+    //チェック済みにする（Home画面のチェックボタン用）
+    public function markChecked(Remind $remind): void
+    {
+        $remind->update(['is_checked' => true]);
+    }
+
+    //登録画面のLINE通知確認モーダルで「はい」を選んだ場合に送る通知
+    public function notifyManually(Remind $remind): void
+    {
+        $this->lineNotifyService->sendMessage(
+            "新しいリマインドが登録されました：{$remind->title}（{$remind->category}）"
+        );
     }
 
     //カテゴリの登録件数が閾値以上ならLINE通知を送る

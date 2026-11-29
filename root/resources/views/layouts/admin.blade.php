@@ -11,25 +11,67 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="description" content="">
-    <title>{{ config('app.name') }} - @yield('title')</title>
+    <title>{{ config('app.name') }} - {{ trim(preg_replace('/\s+/', ' ', strip_tags($__env->yieldContent('title')))) }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css" integrity="sha384-zCbKRCUGaJDkqS1kPbPd7TveP5iyJE0EjAuZQTgFLD2ylzuqKfdKlfG/eSrtxUkn" crossorigin="anonymous">
-    <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}" rel="stylesheet">
+    @php
+        $themeColors = config('theme.colors');
+        $currentThemeKey = session('theme_color', config('theme.default'));
+        $currentTheme = $themeColors[$currentThemeKey] ?? $themeColors[config('theme.default')];
+    @endphp
+    {{-- ユーザーが選んだテーマカラーでCSS変数を上書きする（dashboard.cssの:root定義より後に読み込まれるため優先される） --}}
+    <style>
+        :root {
+            --brand: {{ $currentTheme['main'] }};
+            --brand-dark: {{ $currentTheme['dark'] }};
+            --brand-light: {{ $currentTheme['light'] }};
+        }
+    </style>
     @yield('css')
   </head>
   <body>
 
+@include('components.seasonal-transition')
+
 <!-- Header -->
-<nav class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
+<nav class="navbar navbar-light sticky-top flex-md-nowrap p-0">
   <a class="navbar-brand col-md-4 mr-0 px-3" href="{{ route('user.index') }}">{{ config('app.name') }}</a>
   <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" data-toggle="collapse" data-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
     <span class="navbar-toggler-icon"></span>
   </button>
-  <ul class="navbar-nav px-3">
+  <ul class="navbar-nav px-3" style="flex-direction:row; align-items:center;">
+    <li class="nav-item text-nowrap" style="display:flex; align-items:center; gap:4px; margin-right:10px;">
+      <a href="{{ route('locale.switch', 'ja') }}"
+         style="font-size:12px; font-weight:700; text-decoration:none; padding:2px 8px; border-radius:999px; {{ app()->getLocale() === 'ja' ? 'background:var(--brand); color:#fff;' : 'color:var(--text-muted);' }}">
+        JA
+      </a>
+      <span style="color:var(--border);">|</span>
+      <a href="{{ route('locale.switch', 'en') }}"
+         style="font-size:12px; font-weight:700; text-decoration:none; padding:2px 8px; border-radius:999px; {{ app()->getLocale() === 'en' ? 'background:var(--brand); color:#fff;' : 'color:var(--text-muted);' }}">
+        EN
+      </a>
+    </li>
+    <li class="nav-item text-nowrap" style="position:relative;">
+      <details>
+        <summary title="{{ __('app.nav.theme_color') }}" style="cursor:pointer; list-style:none; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--brand);">
+          <span style="font-size:14px;">🎨</span>
+        </summary>
+        <div style="position:absolute; top:100%; right:0; z-index:30; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:10px; width:max-content;">
+            <div style="display:grid; grid-template-columns:repeat(5, 24px); gap:8px;">
+                @foreach($themeColors as $key => $color)
+                    <a href="{{ route('theme.switch', $key) }}" title="{{ $color['label'] }}"
+                       style="width:24px; height:24px; border-radius:50%; background:{{ $color['main'] }}; display:block; {{ $currentThemeKey === $key ? 'box-shadow:0 0 0 2px #fff, 0 0 0 4px ' . $color['main'] . ';' : 'border:1px solid var(--border);' }}">
+                    </a>
+                @endforeach
+            </div>
+        </div>
+      </details>
+    </li>
     <li class="nav-item text-nowrap">
       <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit" class="nav-link btn btn-link"
-                data-toggle="tooltip" title="ログアウト"
+                data-toggle="tooltip" title="{{ __('app.nav.logout') }}"
                 style="border:none; background:none; padding:.5rem 1rem;">
           <span data-feather="log-out"></span>
         </button>
@@ -42,7 +84,11 @@
 <div class="container-fluid">
   <div class="row">
 <!-- Sidebar -->
-@include('components.sidebar')
+@hasSection('sidebar')
+  @yield('sidebar')
+@else
+  @include('components.sidebar')
+@endif
 <!-- Sidebar end -->
     <main role="main" class="col-md-10 ml-sm-auto px-md-4">
       <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">

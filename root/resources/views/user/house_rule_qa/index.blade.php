@@ -6,7 +6,7 @@
     <div class="row">
         <div class="col-md-9">
             <div class="card shadow-sm">
-                <div class="card-header" style="background-color: #2d6a4f; color: white;">
+                <div class="card-header" style="background-color: var(--brand); color: white;">
                     <h5 class="mb-0">ハウスルール Q&A</h5>
                 </div>
                 <div class="card-body">
@@ -29,7 +29,7 @@
                         </div>
 
                         <div class="d-flex justify-content-center gap-2">
-                            <button type="submit" class="btn btn-lg" style="background-color: #2d6a4f; color: white; border: none;">
+                            <button type="submit" class="btn btn-lg" style="background-color: var(--brand); color: white; border: none;">
                                 <span data-feather="send" style="width: 18px; height: 18px; margin-right: 6px;"></span>
                                 質問する
                             </button>

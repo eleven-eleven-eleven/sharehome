@@ -1,4 +1,6 @@
 <x-guest-layout>
+    <h1 class="text-xl font-bold text-gray-800 mb-4">アカウント登録</h1>
+
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
@@ -40,7 +42,7 @@
         </div>
 
         <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
+            <a class="underline text-sm text-gray-600 hover:text-green-700 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600" href="{{ route('login') }}">
                 {{ __('Already registered?') }}
             </a>
 

@@ -1,72 +1,72 @@
 @extends('layouts.admin')
-@section('title','Edit Page')
+@section('title', __('app.residents.edit.title'))
 
 @section('content')
-<h1>Edit Page</h1>
+<h1>{{ __('app.residents.edit.title') }}</h1>
 
-@if ($errors->any())
-    <div style="color:red;">
-        <ul>
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+<div class="card-panel" style="max-width:560px;">
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul style="margin:0; padding-left:1.2rem;">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-<form action="{{ route('admin.residents.update', $resident) }}" method="POST" enctype="multipart/form-data">
-    @csrf
-    @method('PATCH')
-    <div>
-        <label>Name（Must）</label>
-        <input type="text" name="name" value="{{ old('name', $resident->name) }}">
-        @error('name') <span>{{ $message }}</span> @enderror
-    </div>
-    <div>
-        <label>Work（Must）</label>
-        <input type="text" name="job" value="{{ old('job', $resident->job) }}">
-    </div>
-    <div>
-        <label>Likes（Must）</label>
-        <input type="text" name="likes" value="{{ old('likes', $resident->likes) }}">
-    </div>
-    <div>
-        <label>Dislikes（Must）</label>
-        <input type="text" name="dislikes" value="{{ old('dislikes', $resident->dislikes) }}">
-    </div>
-    <div>
-        <label>BithPlace（Must）</label>
-        <input type="text" name="birthplace" value="{{ old('birthplace', $resident->birthplace) }}">
-    </div>
-    <div>
-        <label>Age（Must）</label>
-        <input type="number" name="age" value="{{ old('age', $resident->age) }}">
-    </div>
-    </div>
-        <div>
-        <label>Bio（Any）</label>
-        <textarea name="bio" rows="10" cols="100">{{old('bio',$resident->bio)}}</textarea>
-    </div>
+    <form action="{{ route('user.residents.update', $resident) }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        @method('PATCH')
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_name') }}</label>
+            <input type="text" name="name" value="{{ old('name', $resident->name) }}" style="width:100%;">
+            @error('name') <span style="color:#c62828; font-size:.8rem;">{{ $message }}</span> @enderror
+        </div>
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_work') }}</label>
+            <input type="text" name="job" value="{{ old('job', $resident->job) }}" style="width:100%;">
+        </div>
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_likes') }}</label>
+            <input type="text" name="likes" value="{{ old('likes', $resident->likes) }}" style="width:100%;">
+        </div>
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_cant_eat') }}</label>
+            <input type="text" name="cant_eat" value="{{ old('cant_eat', $resident->cant_eat) }}" style="width:100%;">
+        </div>
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_birthplace') }}</label>
+            <input type="text" name="birthplace" value="{{ old('birthplace', $resident->birthplace) }}" style="width:100%;">
+        </div>
 
-    <div>
-        <label>Picture(Any)</label>
-        @if($resident->image_path)
-            <img src="{{ asset('storage/' . $resident->image_path) }}" width="100">
-            <p>It will be replaced when you upload a new photo</p>
-        @endif
-        <input type="file" name="image" accept="image/*">
+        {{-- 部屋番号はユーザー側では編集できない（管理側のみの項目） --}}
 
-    <div>
-        <label>Moved out date（If left blank, current resident）</label>
-        <input type="date" name="moved_out_at" value="{{ old('moved_out_at', $resident->moved_out_at) }}">
-    </div>
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_bio') }}</label>
+            <textarea name="bio" rows="6" style="width:100%;">{{old('bio',$resident->bio)}}</textarea>
+        </div>
 
-    {{-- formタグに enctype="multipart/form-data" があるか確認（既存の画像アップがあるなら多分ある） --}}
-    <div>
-        <label>Pic（Up to 3）</label>
-        <input type="file" name="photos[]" multiple accept="image/*">
-    </div>
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_picture') }}</label>
+            @if($resident->image_path)
+                <div style="margin-bottom:8px;">
+                    <img src="{{ asset('storage/' . $resident->image_path) }}" class="table-img-thumb" style="width:80px; height:80px;">
+                    <p style="font-size:.75rem; color:var(--text-muted); margin:4px 0 0;">{{ __('app.residents.edit.picture_note') }}</p>
+                </div>
+            @endif
+            <input type="file" name="image" accept="image/*">
+        </div>
 
-    <button type="submit">UPDATE START!!</button>
-</form>
+        {{-- 退去日はユーザー側では操作できない（管理側のみの項目） --}}
+
+        {{-- formタグに enctype="multipart/form-data" があるか確認（既存の画像アップがあるなら多分ある） --}}
+        <div class="form-group">
+            <label>{{ __('app.residents.edit.label_photos') }}</label>
+            <input type="file" name="photos[]" multiple accept="image/*">
+        </div>
+
+        <button type="submit" class="btn btn-brand">{{ __('app.residents.edit.submit') }}</button>
+    </form>
+</div>
 @endsection

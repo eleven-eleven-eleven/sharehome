@@ -22,6 +22,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'house_id',
     ];
 
     /**
@@ -46,6 +47,10 @@ class User extends Authenticatable
     public function resident()
     {
         return $this->hasOne(Resident::class);
+    }
+    public function house()
+    {
+        return $this->belongsTo(House::class);
     }
     public function isAdmin():bool
     {

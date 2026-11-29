@@ -15,13 +15,14 @@ class Resident extends Model
         'name',
         'job',
         'likes',
-        'dislikes',
+        'cant_eat',
         'birthplace',
-        'age',
+        'room_number',
         'image_path',
         'bio',
         'moved_out_at',
         'user_id',
+        'house_id',
     ];
     public function images()
     // この関数は「処理」ではなく「宣言」
@@ -33,6 +34,11 @@ class Resident extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function house()
+    {
+        return $this->belongsTo(House::class);
     }
 
 }

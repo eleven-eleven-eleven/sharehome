@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title','Detailed Information')
+@section('title', session('preview') ? __('app.residents.show.preview_title') : __('app.residents.show.title'))
 
 @section('content')
 
@@ -10,9 +10,9 @@
         <div style="display:flex; align-items:center; gap:24px; margin-bottom:24px;">
             @if($resident->image_path)
                 <img src="{{ asset('storage/' . $resident->image_path) }}"
-                    style="width:120px; height:120px; border-radius:50%; object-fit:cover; border:3px solid #2e7d32;">
+                    style="width:120px; height:120px; border-radius:50%; object-fit:cover; border:3px solid var(--brand);">
             @else
-                <div style="width:120px; height:120px; border-radius:50%; background:#e8f5e9; display:flex; align-items:center; justify-content:center; color:#2e7d32; font-size:40px; font-weight:600;">
+                <div style="width:120px; height:120px; border-radius:50%; background:var(--brand-light); display:flex; align-items:center; justify-content:center; color:var(--brand); font-size:40px; font-weight:600;">
                     {{ mb_substr($resident->name, 0, 1) }}
                 </div>
             @endif
@@ -21,11 +21,11 @@
                 <div style="font-size:28px; font-weight:700; margin-bottom:8px;">{{ $resident->name }}</div>
                 @if($resident->moved_out_at)
                     <span style="background:#eeeeee; color:#616161; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:600;">
-                        退去済み（{{ $resident->moved_out_at }}）
+                        {{ __('app.residents.show.moved_out', ['date' => $resident->moved_out_at]) }}
                     </span>
                 @else
-                    <span style="background:#2e7d32; color:white; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:600;">
-                        現住民
+                    <span style="background:var(--brand); color:white; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:600;">
+                        {{ __('app.residents.show.current') }}
                     </span>
                 @endif
             </div>
@@ -34,12 +34,11 @@
         {{-- 詳細項目：ラベルと値の2カラム --}}
         <table style="width:100%; border-collapse:collapse; font-size:15px;">
             @foreach ([
-                'Work'       => $resident->job,
-                'Likes'      => $resident->likes,
-                'Dislikes'   => $resident->dislikes,
-                'Birthplace' => $resident->birthplace,
-                'Age'        => $resident->age,
-                'Bio'        => $resident->bio,
+                __('app.residents.show.label_work')       => $resident->job,
+                __('app.residents.show.label_likes')      => $resident->likes,
+                __('app.residents.show.label_cant_eat')   => $resident->cant_eat,
+                __('app.residents.show.label_birthplace') => $resident->birthplace,
+                __('app.residents.show.label_bio')        => $resident->bio,
             ] as $label => $value)
             <tr style="border-bottom:1px solid #f0f0f0;">
                 <th style="text-align:left; padding:12px 8px; color:#757575; font-weight:600; width:140px;">{{ $label }}</th>
@@ -50,13 +49,15 @@
 
         {{-- アクションボタン --}}
         <div style="margin-top:28px; display:flex; gap:10px;">
+            @if($resident->user_id === auth()->id())
             <a href="{{ route('user.residents.edit', $resident) }}"
-            style="display:inline-block; background:#2e7d32; color:white; text-decoration:none; border-radius:999px; padding:8px 24px; font-size:14px; font-weight:600;">
-                Edit
+            style="display:inline-block; background:var(--brand); color:white; text-decoration:none; border-radius:999px; padding:8px 24px; font-size:14px; font-weight:600;">
+                {{ __('app.residents.show.edit') }}
             </a>
+            @endif
             <a href="{{ route('user.residents.index') }}"
-            style="display:inline-block; background:white; color:#2e7d32; border:1px solid #2e7d32; text-decoration:none; border-radius:999px; padding:8px 24px; font-size:14px; font-weight:600;">
-                Return to list
+            style="display:inline-block; background:white; color:var(--brand); border:1px solid var(--brand); text-decoration:none; border-radius:999px; padding:8px 24px; font-size:14px; font-weight:600;">
+                {{ session('preview') ? __('app.residents.show.edit_complete') : __('app.residents.show.return_to_list') }}
             </a>
         </div>
 
@@ -78,17 +79,11 @@
                     <div id="carousel-counter" style="position:absolute; bottom:8px; right:12px; background:rgba(0,0,0,0.5); color:white; border-radius:999px; padding:2px 10px; font-size:12px;"></div>
                 </div>
             @else
-                <div style="width:100%; height:380px; border-radius:12px; background:#e8f5e9; display:flex; align-items:center; justify-content:center; color:#2e7d32;">
-                    No Photos
+                <div style="width:100%; height:380px; border-radius:12px; background:var(--brand-light); display:flex; align-items:center; justify-content:center; color:var(--brand);">
+                    {{ __('app.residents.show.no_photos') }}
                 </div>
             @endif
         </div>
-
-        {{-- 右：前回作ったプロフィール部分をここに丸ごと移動 --}}
-        <div style="flex:1;">
-            {{-- アイコン＋名前＋バッジ、テーブル、ボタン（前回のコードそのまま） --}}
-        </div>
-
     </div>
 </div>
     <script>

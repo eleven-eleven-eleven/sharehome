@@ -13,6 +13,8 @@ class Remind extends Model
         'image_path',
         'category',
         'remind_date',
+        'is_checked',
+        'house_id',
     ];
 
     public const CATEGORIES = [
@@ -22,6 +24,11 @@ class Remind extends Model
     'Trash',
     'The other'
 ];
+
+    public function house()
+    {
+        return $this->belongsTo(House::class);
+    }
 
 }
 

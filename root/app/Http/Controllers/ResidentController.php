@@ -6,6 +6,8 @@ use App\Models\Resident;
 //DB操作モデルクラス（一覧画面　詳細画面用）
 use App\Services\Resident\ResidentService;
 //切り分けた住民に対するCRUD処理クラス
+use App\Services\Resident\ResidentCount;
+//現住人の人数をカウントするクラス
 use Illuminate\Http\Request;
 //クライアントからのリクエストデータを受け取るクラス
 use App\Http\Requests\StoreResidentRequest;
@@ -14,7 +16,8 @@ class ResidentController extends Controller
 {
     //ResidentService
     public function __construct(
-        private ResidentService $residentService
+        private ResidentService $residentService,
+        private ResidentCount $residentCount
                 //クラス名       プロパティ名=ResidentControllerがもつ入れ物
 
         //DIを使用:別クラスのインスタンスを変数として受け取って使う仕組み
@@ -22,36 +25,20 @@ class ResidentController extends Controller
         //プロパティは「箱」　インスタンスは「箱の中に入っている中身」
     ) {}
 
-    //一覧表示画面をかえす
+    //一覧表示画面をかえす（ユーザー画面では現住民のみ表示する）
     public function index(Request $request)
     //Request $request 今届いたHTTPリクエストの中身が全部入った箱(URL,HTTPメソッド,)
     {
-        $filter = $request->query('filter', 'all');
         $keyword = $request->query('keyword');
         //keywordは名前検索ボックスの入力値
-        $residents = $this->residentService->getList($filter, $keyword);
-        return view('user.residents.index', compact('residents','filter', 'keyword'));
-    }
-
-    //登録処理画面をかえす
-    public function create()
-    {
-        return view('user.residents.create');
-    }
-
-    //FormRequestのバリデーション後、StoreResidentRequestのインスタンスへアクセスして登録処理を行う
-    public function store(StoreResidentRequest $request)
-    {
-        $validated = $request->validated();
-        //FormRequest使用
-
-        $this->residentService->create(
-            data: collect($validated)->except(['image', 'photos'])->toArray(),
-            image: $request->file('image'),
-            photos: $request->file('photos', []),
-        );
-
-        return redirect()->route('user.residents.index');
+        $floor = $request->query('floor');
+        //Room列クリックで絞り込む階数（部屋番号の百の位）
+        $houseId = auth()->user()->house_id;
+        //ユーザー画面は自分が所属するハウスのデータのみを表示する
+        $residents = $this->residentService->getList('current', $keyword, $floor !== null && $floor !== '' ? (int) $floor : null, $houseId);
+        $floors = $this->residentService->getFloors($houseId);
+        $residentCount = $this->residentCount->getCount($houseId);
+        return view('user.residents.index', compact('residents', 'keyword', 'residentCount', 'floor', 'floors'));
     }
 
     //詳細表示画面をかえす
@@ -87,7 +74,8 @@ class ResidentController extends Controller
             image: $request->file('image'),
             photos: $request->file('photos', []),
         );
-        return redirect()->route('user.residents.show', $resident);
+        //更新直後はプレビュー画面として表示する
+        return redirect()->route('user.residents.show', $resident)->with('preview', true);
     }
 
     //StoreResidentRequestのインスタンスへアクセスして削除処理を行う

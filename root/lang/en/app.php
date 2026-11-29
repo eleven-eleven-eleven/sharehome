@@ -1,0 +1,135 @@
+<?php
+
+//App-specific screen text (Home/Residents/Remind etc.) English translations
+//Framework-standard messages (validation/auth etc.) live separately in lang/en/*.php
+
+return [
+
+    'nav' => [
+        'logout' => 'Logout',
+        'theme_color' => 'Change theme color',
+        'home' => 'Home',
+        'residents' => 'Residents',
+        'remind' => 'Remind',
+        'rules' => 'Rules',
+        'switch_house' => 'Switch House',
+    ],
+
+    'home' => [
+        'hello' => 'Hello, :name',
+        'rain_message' => "It's raining. Did you forget your laundry outside?",
+        'quiet_message' => 'Please keep noise down in hallways and common areas',
+        'laundry_message' => "It's probably a busy laundry day — once your wash is done, maybe take it out a bit sooner so others can use the machine too ☺️",
+        'kitchen_message' => 'Once you finish cooking, someone else might want the kitchen next, so it would be nice to tidy up the dishes soon 🍽️',
+        'forecast_title' => '📍 Tokyo Weather Forecast',
+        'today' => 'Today',
+        'forecast_unavailable' => 'Could not fetch forecast',
+        'recent_reminds_title' => '🔔 New Reminders',
+        'no_recent_reminds' => 'No new reminders',
+        'view_detail' => 'View details',
+        'done' => 'Done',
+    ],
+
+    'residents' => [
+        'index' => [
+            'edit_my_profile' => 'Edit my profile',
+            'search_placeholder' => 'Search by name',
+            'search' => 'Search',
+            'clear' => 'Clear',
+            'current_count' => '👥 Current Residents',
+            'unit_people' => 'people',
+            'col_icon' => 'Icon',
+            'col_name' => 'Name',
+            'col_room' => 'Room',
+            'col_hobby' => 'Hobby',
+            'col_cant_eat' => "Things you can't eat",
+            'filter_all' => 'All',
+            'floor_label' => 'Floor :n',
+            'room_header_default' => 'Room ▾',
+            'room_header_filtered' => 'Room: :floor ▾',
+        ],
+        'show' => [
+            'title' => 'Detailed Information',
+            'preview_title' => 'Preview',
+            'current' => 'Current',
+            'moved_out' => 'Moved out (:date)',
+            'label_work' => 'Work',
+            'label_likes' => 'Likes',
+            'label_cant_eat' => "Things you can't eat",
+            'label_birthplace' => 'Birthplace',
+            'label_bio' => 'Bio',
+            'edit' => 'Edit',
+            'return_to_list' => 'Return to list',
+            'edit_complete' => 'Finish Editing',
+            'no_photos' => 'No Photos',
+        ],
+        'edit' => [
+            'title' => 'Edit Page',
+            'label_name' => 'Name (required)',
+            'label_work' => 'Work (optional)',
+            'label_likes' => 'Likes (required)',
+            'label_cant_eat' => "Things you can't eat (required)",
+            'label_birthplace' => 'Birthplace (optional)',
+            'label_bio' => 'Bio (optional)',
+            'label_picture' => 'Icon Photo (optional)',
+            'picture_note' => 'It will be replaced when you upload a new photo',
+            'label_photos' => 'Additional photos (up to 3)',
+            'submit' => 'Update',
+        ],
+    ],
+
+    'admin' => [
+        'houses' => [
+            'title' => 'Please select a house',
+            'choose' => 'Manage this house',
+            'address_none' => 'No address set',
+        ],
+        'residents' => [
+            'title' => 'Manage Residents',
+            'new_registration' => '＋ New registration',
+            'filter_current' => 'Current',
+            'filter_former' => 'Old',
+            'delete' => 'Delete',
+            'create_title' => 'Resident Registration',
+            'label_room_number' => 'Room Number (required)',
+            'submit' => 'Register',
+        ],
+        'reminds' => [
+            'title' => 'Manage Reminders',
+        ],
+    ],
+
+    'reminds' => [
+        'index' => [
+            'title' => 'Share.app Remind',
+            'new_remind' => '＋ New Remind',
+            'category_label' => 'Category',
+            'all_recent' => 'All (latest 5)',
+            'recent_title' => 'Recent Reminders (5)',
+            'col_image' => 'Image',
+            'col_date' => 'Date',
+            'col_title' => 'Title',
+            'col_category' => 'Category',
+            'no_image' => "No\nImage",
+            'no_reminds' => 'No reminders',
+            'search_placeholder' => 'Search by title or comment',
+            'search' => 'Search',
+            'clear' => 'Clear',
+            'search_results' => 'Search results for ":keyword"',
+        ],
+        'create' => [
+            'title' => 'Register Remind',
+            'label_image' => 'Image (optional)',
+            'label_title' => 'Title',
+            'label_category' => 'Category',
+            'label_comment' => 'Comment',
+            'label_line_notify' => 'LINE Notification',
+            'submit' => 'Registration Start!',
+            'modal_title' => 'Confirm LINE Notification',
+            'modal_body' => 'Would you also like to notify via LINE?',
+            'yes' => 'Yes',
+            'no' => 'No',
+        ],
+    ],
+
+];

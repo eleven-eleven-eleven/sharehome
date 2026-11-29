@@ -1,0 +1,135 @@
+<?php
+
+//アプリ独自の画面文言（Home/Residents/Remindなど）の日本語訳
+//フレームワーク標準のメッセージ(validation/auth等)は lang/ja/*.php に別途ある
+
+return [
+
+    'nav' => [
+        'logout' => 'ログアウト',
+        'theme_color' => 'テーマカラーを変更',
+        'home' => 'Home',
+        'residents' => 'Residents',
+        'remind' => 'Remind',
+        'rules' => 'Rules',
+        'switch_house' => 'ハウス切替',
+    ],
+
+    'home' => [
+        'hello' => 'こんにちは、:name さん',
+        'rain_message' => '雨だよ。洗濯モノ干していない？',
+        'quiet_message' => '廊下や共用部分の声や物音には注意しよう',
+        'laundry_message' => '洗濯したい人が多い時間かも。洗濯機を使い終わったら早めに取り出してあげてね☺️',
+        'kitchen_message' => 'お料理が終わったら、キッチンを次使いたい人がいるかもしれないから、食器はサッと片付けてね🍽️',
+        'forecast_title' => '📍 Tokyo の天気予報',
+        'today' => '今日',
+        'forecast_unavailable' => '予報を取得できませんでした',
+        'recent_reminds_title' => '🔔 新着リマインド',
+        'no_recent_reminds' => '新着リマインドはありません',
+        'view_detail' => '詳細を見る',
+        'done' => '完了',
+    ],
+
+    'residents' => [
+        'index' => [
+            'edit_my_profile' => '自分のプロフィールを編集',
+            'search_placeholder' => '名前で検索',
+            'search' => '検索',
+            'clear' => 'クリア',
+            'current_count' => '👥 現在の住民数',
+            'unit_people' => '人',
+            'col_icon' => 'アイコン',
+            'col_name' => '名前',
+            'col_room' => '部屋',
+            'col_hobby' => '趣味',
+            'col_cant_eat' => '食べられない食べ物',
+            'filter_all' => 'すべて',
+            'floor_label' => ':n階',
+            'room_header_default' => '部屋 ▾',
+            'room_header_filtered' => '部屋：:floor ▾',
+        ],
+        'show' => [
+            'title' => '詳細情報',
+            'preview_title' => 'プレビュー画面',
+            'current' => '現住民',
+            'moved_out' => '退去済み（:date）',
+            'label_work' => '仕事',
+            'label_likes' => '好きなもの',
+            'label_cant_eat' => '食べられない食べ物',
+            'label_birthplace' => '出身地',
+            'label_bio' => '自己紹介',
+            'edit' => '編集',
+            'return_to_list' => '一覧へ戻る',
+            'edit_complete' => '編集完了',
+            'no_photos' => '写真なし',
+        ],
+        'edit' => [
+            'title' => '編集ページ',
+            'label_name' => '名前（必須）',
+            'label_work' => '仕事（任意）',
+            'label_likes' => '好きなもの（必須）',
+            'label_cant_eat' => '食べられない食べ物（必須）',
+            'label_birthplace' => '出身地（任意）',
+            'label_bio' => '自己紹介（任意）',
+            'label_picture' => 'アイコン写真（任意）',
+            'picture_note' => '新しい画像をアップロードすると、既存の画像は置き換わります',
+            'label_photos' => '追加写真（最大3枚）',
+            'submit' => '更新する',
+        ],
+    ],
+
+    'admin' => [
+        'houses' => [
+            'title' => 'ハウスを選択してください',
+            'choose' => 'このハウスを管理する',
+            'address_none' => '住所未設定',
+        ],
+        'residents' => [
+            'title' => '住民管理',
+            'new_registration' => '＋ New registration',
+            'filter_current' => 'Current',
+            'filter_former' => 'Old',
+            'delete' => '削除',
+            'create_title' => '住民登録',
+            'label_room_number' => '部屋番号（必須）',
+            'submit' => '登録する',
+        ],
+        'reminds' => [
+            'title' => 'リマインド管理',
+        ],
+    ],
+
+    'reminds' => [
+        'index' => [
+            'title' => 'Share.app リマインド',
+            'new_remind' => '＋ 新規リマインド',
+            'category_label' => 'カテゴリ',
+            'all_recent' => 'すべて（新着5件）',
+            'recent_title' => '直近のリマインド（5件）',
+            'col_image' => '画像',
+            'col_date' => '日付',
+            'col_title' => 'タイトル',
+            'col_category' => 'カテゴリ',
+            'no_image' => "画像\nなし",
+            'no_reminds' => 'リマインドはありません',
+            'search_placeholder' => 'タイトル・コメントで検索',
+            'search' => '検索',
+            'clear' => 'クリア',
+            'search_results' => '「:keyword」の検索結果',
+        ],
+        'create' => [
+            'title' => 'リマインド登録',
+            'label_image' => '画像（任意）',
+            'label_title' => 'タイトル',
+            'label_category' => 'カテゴリ',
+            'label_comment' => 'コメント',
+            'label_line_notify' => 'LINE通知',
+            'submit' => '登録開始！',
+            'modal_title' => 'LINE通知の確認',
+            'modal_body' => 'LINEにも通知しますか？',
+            'yes' => 'はい',
+            'no' => 'いいえ',
+        ],
+    ],
+
+];

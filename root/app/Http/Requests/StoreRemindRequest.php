@@ -24,7 +24,7 @@ class StoreRemindRequest extends FormRequest
             'category'    => 'required|in:Kitchen,Shower Room,Work Space,Trash,The other',
             'comment'     => 'required|string|max:1000',
             'image'       => 'nullable|image|max:2048',
-            'remind_date' => 'required|date',
+            'notify_line' => 'nullable|boolean',
         ];
     }
 }

@@ -5,24 +5,42 @@ namespace App\Services\Resident;
 use App\Models\Resident;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Auth;
 
 class ResidentService
 {
     /**
-     * 一覧取得（フィルタ・キーワード検索）
+     * 一覧取得（フィルタ・キーワード検索・階数フィルタ・ハウス絞り込み）
+     * $floor: 部屋番号の百の位（3桁目）で判断する階数。例）106→1階、205→2階
+     * $houseId: nullの場合は該当なし（house_id IS NULLの行のみ）になる想定で、常に絞り込みを適用する
      */
-    public function getList(string $filter, ?string $keyword)
+    public function getList(string $filter, ?string $keyword, ?int $floor = null, ?int $houseId = null)
     {
         return Resident::query()
             ->with('user')
+            ->where('house_id', $houseId)
             ->when($filter === 'current', fn ($q) => $q->whereNull('moved_out_at'))
             //when()：条件付きでクエリ組み立て処理を実行するか決める分岐
             //moved_out_at IS NULL
             ->when($filter === 'former',  fn ($q) => $q->whereNotNull('moved_out_at'))
             //moved_out_at IS NOT NULL
             ->when($keyword, fn ($q) => $q->where('name', 'like', "%{$keyword}%"))
+            ->when($floor !== null, fn ($q) => $q->whereBetween('room_number', [$floor * 100, $floor * 100 + 99]))
             ->get();
+    }
+
+    /**
+     * 現住民の部屋番号から、存在する階数の一覧を取得する（絞り込みUI用）
+     */
+    public function getFloors(?int $houseId = null)
+    {
+        return Resident::where('house_id', $houseId)
+            ->whereNull('moved_out_at')
+            ->whereNotNull('room_number')
+            ->get()
+            ->map(fn ($resident) => intdiv($resident->room_number, 100))
+            ->unique()
+            ->sort()
+            ->values();
     }
 
     /**
@@ -30,6 +48,7 @@ class ResidentService
      * 引数の?はNULL許容という意味
      * UploadedFileはユーザーがアップロードしたファイルに限定する型指定
      * $photosはユーザーがアップロードしたファイルが複数枚格納されたリストが変数化しているから型指定はarrayにしている
+     * $data には呼び出し側で user_id / house_id を含めて渡す
      */
     public function create(array $data, ?UploadedFile $image, array $photos = []): Resident
     {
@@ -42,7 +61,6 @@ class ResidentService
 
         $resident = Resident::create([
             ...$data,
-            'user_id'    => Auth::id(),
             'image_path' => $imagePath,
         ]);
 
