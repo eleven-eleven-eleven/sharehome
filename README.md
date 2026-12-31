@@ -84,7 +84,7 @@
 
 Laravel本体は `root/` にあります。
 
-1. リポジトリ直下の `.env` にDockerの設定（`NAME_PREFIX`、`IP`、`PORT_WEB`、`PORT_DB`、`PORT_PHPMYADMIN`、`DB_HOST_NAME`、`DB_ROOT_PASSWORD`）を用意し、コンテナを起動する
+1. リポジトリ直下の `.env.example` を `.env` にコピーし、Dockerの設定（`NAME_PREFIX`、`IP`、`PORT_WEB`、`PORT_DB`、`PORT_PHPMYADMIN`、`DB_HOST_NAME`、`DB_ROOT_PASSWORD`など）を入力して、コンテナを起動する
 
 ```bash
 docker compose up -d
