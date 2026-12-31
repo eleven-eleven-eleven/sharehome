@@ -32,21 +32,63 @@
                 </form>
             </div>
 
+            @if (session('messages.success'))
+                <div class="alert alert-success" role="alert">{{ session('messages.success') }}</div>
+            @endif
+            @if (session('messages.warning'))
+                <div class="alert alert-warning" role="alert">{{ session('messages.warning') }}</div>
+            @endif
+            @error('house_name')
+                <div class="alert alert-danger" role="alert">{{ $message }}</div>
+            @enderror
+
             @forelse($houses as $house)
-            <form method="POST" action="{{ route('admin.houses.choose', $house) }}" style="margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+            {{-- ハウス名（カード）を押すと、そのハウスの管理画面へ進む --}}
+            <form method="POST" action="{{ route('admin.houses.choose', $house) }}" style="flex:1 1 auto; min-width:0;">
                 @csrf
                 <button type="submit" class="card-panel" style="width:100%; text-align:left; border:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
                     <span>
-                        <span style="font-size:16px; font-weight:700; color:var(--text); display:block;">{{ $house->name }}</span>
+                        <span style="font-size:16px; font-weight:700; color:var(--brand); text-decoration:underline; display:block; overflow-wrap:anywhere;">{{ $house->name }}</span>
                         <span style="font-size:13px; color:var(--text-muted);">{{ $house->address ?: __('app.admin.houses.address_none') }}</span>
                     </span>
-                    <span class="btn btn-brand" style="pointer-events:none;">{{ __('app.admin.houses.choose') }}</span>
                 </button>
             </form>
+            {{-- 名前の編集ボタン。押すと、今の名前が入った入力欄を表示する --}}
+            <form method="POST" action="{{ route('admin.houses.update', $house) }}" class="house-name-form" style="flex-shrink:0;"
+                  data-message="{{ __('app.admin.houses.edit_prompt') }}" data-default="{{ $house->name }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="house_name">
+                <button type="submit" class="btn btn-brand-outline">{{ __('app.admin.houses.edit') }}</button>
+            </form>
+            {{-- 削除ボタン。押すとハウス名の入力を求め、一致したときだけ削除する（照合はサーバー側でも行う） --}}
+            <form method="POST" action="{{ route('admin.houses.destroy', $house) }}" class="house-name-form" style="flex-shrink:0;"
+                  data-message="{{ __('app.admin.houses.delete_confirm', ['name' => $house->name]) }}">
+                @csrf
+                @method('DELETE')
+                <input type="hidden" name="house_name">
+                <button type="submit" class="btn btn-outline-danger">{{ __('app.admin.houses.delete') }}</button>
+            </form>
+            </div>
             @empty
             <div class="card-panel" style="color:var(--text-muted);">No houses found.</div>
             @endforelse
         </div>
     </div>
+    <script>
+        //編集・削除ボタン：入力されたハウス名をフォームに入れて送信する
+        document.querySelectorAll('.house-name-form').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                var name = prompt(form.dataset.message, form.dataset.default || '');
+                //キャンセルされたときは何もしない
+                if (name === null) {
+                    event.preventDefault();
+                    return;
+                }
+                form.elements.house_name.value = name;
+            });
+        });
+    </script>
   </body>
 </html>

@@ -29,21 +29,22 @@ class ResidentController extends Controller
     public function index(Request $request)
     //Request $request 今届いたHTTPリクエストの中身が全部入った箱(URL,HTTPメソッド,)
     {
-        $keyword = $request->query('keyword');
-        //keywordは名前検索ボックスの入力値
         $floor = $request->query('floor');
         //Room列クリックで絞り込む階数（部屋番号の百の位）
         $houseId = auth()->user()->house_id;
         //ユーザー画面は自分が所属するハウスのデータのみを表示する
-        $residents = $this->residentService->getList('current', $keyword, $floor !== null && $floor !== '' ? (int) $floor : null, $houseId);
+        $residents = $this->residentService->getList($floor !== null && $floor !== '' ? (int) $floor : null, $houseId);
         $floors = $this->residentService->getFloors($houseId);
         $residentCount = $this->residentCount->getCount($houseId);
-        return view('user.residents.index', compact('residents', 'keyword', 'residentCount', 'floor', 'floors'));
+        return view('user.residents.index', compact('residents', 'residentCount', 'floor', 'floors'));
     }
 
-    //詳細表示画面をかえす
+    //詳細表示画面をかえす（同じハウスの住民と、本人のデータのみ）
     public function show(Resident $resident)
     {
+        if ($resident->house_id !== auth()->user()->house_id && $resident->user_id !== auth()->id()) {
+            abort(403);
+        }
         return view('user.residents.show', compact('resident'));
         //ここでcompact('resident')を指定できるのは引数のモデル内で変数定義してるから
     }
@@ -70,7 +71,12 @@ class ResidentController extends Controller
 
         $this->residentService->update(
             resident: $resident,
-            data: collect($validated)->except(['image', 'photos'])->toArray(),
+            data: [
+                ...collect($validated)->except(['image', 'photos'])->toArray(),
+                //好きなものと自己紹介は任意。DBではNULLを許可していないため、空なら空文字で保存する
+                'likes' => $validated['likes'] ?? '',
+                'bio' => $validated['bio'] ?? '',
+            ],
             image: $request->file('image'),
             photos: $request->file('photos', []),
         );
@@ -78,9 +84,12 @@ class ResidentController extends Controller
         return redirect()->route('user.residents.show', $resident)->with('preview', true);
     }
 
-    //StoreResidentRequestのインスタンスへアクセスして削除処理を行う
+    //StoreResidentRequestのインスタンスへアクセスして削除処理を行う（本人のデータのみ）
     public function destroy(Resident $resident)
     {
+        if ($resident->user_id !== auth()->id()) {
+            abort(403);
+        }
         $this->residentService->delete($resident);
         return redirect()->route('user.residents.index');
     }

@@ -9,13 +9,24 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
                 ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    //招待コードの総当たりを防ぐため回数を制限する
+    Route::post('register', [RegisteredUserController::class, 'store'])
+                ->middleware('throttle:10,1');
+
+    //新規ワークスペース（ハウスと管理ユーザー）の作成。大量作成を防ぐため回数を制限する
+    Route::get('workspaces/create', [WorkspaceController::class, 'create'])
+                ->name('workspace.create');
+
+    Route::post('workspaces', [WorkspaceController::class, 'store'])
+                ->middleware('throttle:6,1')
+                ->name('workspace.store');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
                 ->name('login');

@@ -4,8 +4,11 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RemindController;
+use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\HouseRuleController;
 use App\Http\Controllers\HouseRuleQAController;
 use App\Http\Controllers\Admin\HouseController as AdminHouseController;
+use App\Http\Controllers\Admin\HouseDocumentController;
 use App\Http\Controllers\Admin\ResidentController as AdminResidentController;
 use App\Http\Controllers\Admin\RemindController as AdminRemindController;
 use App\Http\Middleware\EnsureHouseSelected;
@@ -44,16 +47,6 @@ Route::middleware('auth')->prefix('user')->name('user')->group(function () {
 
     Route::get('',[HomeController::class,'index'])->name('.index');
 
-    //Home画面のお知らせメッセージのチェック（次の発生タイミングまで再表示しない）
-    Route::get('home/dismiss/{key}', function (string $key) {
-        $dismissed = session('dismissed_home_messages', []);
-        if (! in_array($key, $dismissed, true)) {
-            $dismissed[] = $key;
-        }
-        session(['dismissed_home_messages' => $dismissed]);
-        return redirect()->route('user.index');
-    })->name('.home.dismiss');
-
     Route::prefix('residents')->name('.residents')->controller(ResidentController::class)->group(function () {
         Route::get('', 'index')->name('.index');    //一覧画面ルート
         //get():第一引数がURLパス,第二引数にメソッド
@@ -70,6 +63,22 @@ Route::middleware('auth')->prefix('user')->name('user')->group(function () {
         Route::delete('{remind}','destroy')->name('.destroy');
         Route::patch('{remind}/check','check')->name('.check');
     });
+    //カレンダー（ログイン中のユーザーなら誰でも予定を追加できる）
+    Route::prefix('schedules')->name('.schedules')->controller(ScheduleController::class)->group(function () {
+        Route::get('', 'index')->name('.index');
+        Route::post('', 'store')->name('.store');
+        Route::delete('{schedule}', 'destroy')->name('.destroy');
+    });
+
+    //ルールの閲覧・追加・削除
+    Route::prefix('house_rules')->name('.house_rules')->controller(HouseRuleController::class)->group(function () {
+        Route::get('', 'index')->name('.index');
+        Route::post('', 'store')->name('.store');
+        Route::delete('{houseRule}', 'destroy')->name('.destroy');
+        Route::patch('{houseRule}/check', 'check')->name('.check');
+    });
+
+    //LLM質問機能
     Route::prefix('house_qa')->name('.house_qa')->controller(HouseRuleQAController::class)->group(function(){
         Route::get('','index')->name('.index');
         Route::post('','ask')->name('.ask');
@@ -81,13 +90,25 @@ Route::middleware('auth')->prefix('user')->name('user')->group(function () {
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin')->group(function () {
     Route::get('houses', [AdminHouseController::class, 'select'])->name('.houses.select');
     Route::post('houses/{house}/select', [AdminHouseController::class, 'choose'])->name('.houses.choose');
+    Route::patch('houses/{house}', [AdminHouseController::class, 'update'])->name('.houses.update');
+    Route::delete('houses/{house}', [AdminHouseController::class, 'destroy'])->name('.houses.destroy');
 
     Route::middleware(EnsureHouseSelected::class)->group(function () {
+        Route::post('invite-code', [AdminHouseController::class, 'reissueInviteCode'])->name('.invite_code.reissue');
+        Route::patch('line-settings', [AdminHouseController::class, 'updateLineSettings'])->name('.line_settings.update');
+
         Route::prefix('residents')->name('.residents')->controller(AdminResidentController::class)->group(function () {
             Route::get('', 'index')->name('.index');
-            Route::get('create', 'create')->name('.create');
-            Route::post('', 'store')->name('.store');
+            Route::delete('', 'bulkDestroy')->name('.bulk_destroy');    //チェックした住民をまとめて削除
             Route::delete('{resident}', 'destroy')->name('.destroy');
+        });
+
+        //資料（住民規約・ゴミの分別表など）の登録
+        Route::prefix('rules')->name('.rules')->controller(HouseDocumentController::class)->group(function () {
+            Route::get('', 'index')->name('.index');
+            Route::post('', 'store')->name('.store');
+            Route::patch('answer-instructions', 'updateAnswerInstructions')->name('.answer_instructions.update');
+            Route::delete('{document}', 'destroy')->name('.destroy');
         });
 
         Route::prefix('reminds')->name('.reminds')->controller(AdminRemindController::class)->group(function () {

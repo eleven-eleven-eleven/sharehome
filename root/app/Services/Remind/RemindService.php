@@ -4,6 +4,7 @@ namespace App\Services\Remind;
 
 use App\Models\Remind;
 use App\Services\Line\LineNotifyService;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -36,6 +37,22 @@ class RemindService
             ->withQueryString();
     }
 
+    //指定した月のリマインドを新しい順に取得（ユーザー画面の月別履歴用）
+    //$houseId: 絞り込み対象のハウス。常に適用する
+    public function getMonthly(Carbon $month, ?string $category, ?int $houseId)
+    {
+        return Remind::query()
+            ->where('house_id', $houseId)
+            ->whereBetween('remind_date', [
+                $month->copy()->startOfMonth()->toDateString(),
+                $month->copy()->endOfMonth()->toDateString(),
+            ])
+            ->when($category, fn($q) => $q->where('category', $category))
+            ->orderByDesc('remind_date')
+            ->orderByDesc('id')
+            ->get();
+    }
+
     //登録処理
     //$data: バリデーション済みデータ(imageを除いたもの)
     //$image: アップロードされた画像ファイル(なければnull)
@@ -52,7 +69,7 @@ class RemindService
         ]));
 
         //カテゴリの件数チェック → 5件以上でLINE通知
-        $this->notifyIfCategoryFull($remind->category);
+        $this->notifyIfCategoryFull($remind);
 
         return $remind;
     }
@@ -98,18 +115,22 @@ class RemindService
     public function notifyManually(Remind $remind): void
     {
         $this->lineNotifyService->sendMessage(
+            $remind->house,
             "新しいリマインドが登録されました：{$remind->title}（{$remind->category}）"
         );
     }
 
     //カテゴリの登録件数が閾値以上ならLINE通知を送る
     //「登録後の副作用」なのでprivateメソッドに分離して意図を名前で表現
-    private function notifyIfCategoryFull(string $category): void
+    private function notifyIfCategoryFull(Remind $remind): void
     {
-        $count = Remind::where('category', $category)->count();
+        //通知先はハウスごとに違うため、件数も同じハウスの中だけで数える
+        $category = $remind->category;
+        $count = Remind::where('house_id', $remind->house_id)->where('category', $category)->count();
 
         if ($count > 5) {
             $this->lineNotifyService->sendMessage(
+                $remind->house,
                 "{$category}のリマインドが{$count}件になりました。"
             );
         }

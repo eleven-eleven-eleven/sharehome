@@ -56,4 +56,11 @@ class User extends Authenticatable
     {
         return $this->role === 'admin';
     }
+
+    //指定したハウスを管理できるか
+    //house_idが空の管理者は全ハウス、入っている管理者（ワークスペース作成者）は自分のハウスだけを管理できる
+    public function canManageHouse(?int $houseId): bool
+    {
+        return $this->isAdmin() && ($this->house_id === null || $this->house_id === $houseId);
+    }
 }

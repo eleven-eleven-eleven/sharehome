@@ -2,9 +2,7 @@
 @section('title', __('app.reminds.create.title'))
 
 @section('content')
-<h1>{{ __('app.reminds.create.title') }}</h1>
-
-<div class="card-panel" style="max-width:480px;">
+<div class="card-panel remind-form-card">
     @if ($errors->any())
         <div class="alert alert-danger">
             <ul style="margin:0; padding-left:1.2rem;">
@@ -17,39 +15,56 @@
 
     <form id="remind-form" action="{{ route('user.reminds.store') }}" method="POST" enctype="multipart/form-data">
         @csrf
-        <div class="form-group">
-            <label>{{ __('app.reminds.create.label_image') }}</label>
-            <input type="file" name="image" accept="image/*">
+        <div class="remind-field">
+            <label for="remind-title">{{ __('app.reminds.create.label_title') }}</label>
+            <input type="text" id="remind-title" name="title" value="{{ old('title') }}" maxlength="100" required style="width:100%;">
         </div>
-        <div class="form-group">
-            <label>{{ __('app.reminds.create.label_title') }}</label>
-            <input type="text" name="title" value="{{ old('title') }}" style="width:100%;">
+
+        {{-- カテゴリはボタン型のラジオボタンで選ぶ --}}
+        <fieldset class="remind-field">
+            <legend>{{ __('app.reminds.create.label_category') }}</legend>
+            <div class="choice-pills">
+                @foreach (['Kitchen', 'Shower Room', 'Work Space', 'Trash', 'The other'] as $category)
+                    <label class="choice-pill">
+                        {{-- old('')はバリデーションエラー時に選択肢を保持するため --}}
+                        <input type="radio" name="category" value="{{ $category }}" required @checked(old('category') === $category)>
+                        <span>{{ $category }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+
+        <div class="remind-field">
+            <label for="remind-comment">{{ __('app.reminds.create.label_comment') }}</label>
+            <textarea id="remind-comment" name="comment" rows="4" maxlength="1000" required style="width:100%;">{{ old('comment') }}</textarea>
         </div>
-        <div class="form-group">
-            <label>{{ __('app.reminds.create.label_category') }}</label>
-            <select name="category" style="width:100%;">
-                <option value=""></option>
-                <option value="Kitchen"     {{ old('category') == 'Kitchen' ? 'selected':''}}>Kitchen</option>
-                <option value="Shower Room"     {{ old('category') == 'Shower Room' ? 'selected':''}}>Shower Room</option>
-                <option value="Work Space"     {{ old('category') == 'Work Space' ? 'selected':''}}>Work Space</option>
-                <option value="Trash"     {{ old('category') == 'Trash' ? 'selected':''}}>Trash</option>
-                <option value="The other"     {{ old('category') == 'The other' ? 'selected':''}}>The other</option>
-                {{-- old('')はバリデーションエラー時に選択肢を保持するため --}}
-            </select>
-        </div>
-        <div class="form-group">
-            <label>{{ __('app.reminds.create.label_comment') }}</label>
-            <textarea name="comment" rows="4" style="width:100%;">{{ old('comment') }}</textarea>
-        </div>
-        <div class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; font-weight:400; cursor:pointer;">
-                <input type="checkbox" id="notify_line" name="notify_line" value="1" style="width:auto;" {{ old('notify_line') ? 'checked' : '' }}>
+
+        <div class="remind-field">
+            <label class="remind-line-notify">
+                <input type="checkbox" id="notify_line" name="notify_line" value="1" @checked($lineEnabled && old('notify_line')) @disabled(! $lineEnabled)>
                 {{ __('app.reminds.create.label_line_notify') }}
+                @unless ($lineEnabled)
+                    <small style="color:var(--text-muted);">{{ __('app.reminds.create.line_not_configured') }}</small>
+                @endunless
             </label>
         </div>
         <input type="hidden" id="notify_line_confirmed" name="notify_line_confirmed" value="0">
 
-        <button type="submit" class="btn btn-brand">{{ __('app.reminds.create.submit') }}</button>
+        {{-- 透明なファイル選択欄を枠全体に重ね、クリックでもドラッグ＆ドロップでも選べるようにする --}}
+        <div class="remind-field">
+            <label for="remind-image">{{ __('app.reminds.create.label_image') }}</label>
+            <div class="image-drop">
+                <input type="file" id="remind-image" name="image" accept="image/*">
+                <img id="remind-image-preview" alt="" hidden>
+                <div id="remind-image-empty">
+                    <span data-feather="image"></span>
+                    <div>{{ __('app.reminds.create.image_prompt') }}</div>
+                </div>
+                <div id="remind-image-name" class="image-drop-note">{{ __('app.reminds.create.image_note') }}</div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-brand remind-submit">{{ __('app.reminds.create.submit') }}</button>
     </form>
 </div>
 
@@ -75,6 +90,28 @@
 </div>
 
 <script>
+    //選んだ画像のプレビューとファイル名を表示する（選択を取り消したら元の表示に戻す）
+    (function () {
+        var input = document.getElementById('remind-image');
+        var preview = document.getElementById('remind-image-preview');
+        var empty = document.getElementById('remind-image-empty');
+        var name = document.getElementById('remind-image-name');
+        var note = name.textContent;
+
+        input.addEventListener('change', function () {
+            var file = input.files[0];
+            if (preview.src) URL.revokeObjectURL(preview.src);
+            if (file) {
+                preview.src = URL.createObjectURL(file);
+            } else {
+                preview.removeAttribute('src');
+            }
+            preview.hidden = !file;
+            empty.hidden = !!file;
+            name.textContent = file ? file.name : note;
+        });
+    })();
+
     document.getElementById('remind-form').addEventListener('submit', function (e) {
         var notifyChecked = document.getElementById('notify_line').checked;
         var confirmed = document.getElementById('notify_line_confirmed').value === '1';

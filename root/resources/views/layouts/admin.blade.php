@@ -27,6 +27,14 @@
             --brand-light: {{ $currentTheme['light'] }};
         }
     </style>
+    {{-- 左メニューを非表示にしていた場合、画面が描画される前に反映してちらつきを防ぐ --}}
+    <script>
+      try {
+        if (localStorage.getItem('sidebarHidden') === '1') {
+          document.documentElement.classList.add('sidebar-hidden');
+        }
+      } catch (e) {}
+    </script>
     @yield('css')
   </head>
   <body>
@@ -35,7 +43,18 @@
 
 <!-- Header -->
 <nav class="navbar navbar-light sticky-top flex-md-nowrap p-0">
-  <a class="navbar-brand col-md-4 mr-0 px-3" href="{{ route('user.index') }}">{{ config('app.name') }}</a>
+  {{-- 左メニューの表示/非表示ボタン（スマホ幅では既存のハンバーガーボタンを使うため表示しない） --}}
+  <button type="button" id="sidebar-toggle" class="sidebar-toggle d-none d-md-flex" aria-controls="sidebarMenu" aria-expanded="true" aria-label="{{ __('app.nav.toggle_sidebar') }}" title="{{ __('app.nav.toggle_sidebar') }}">
+    <span data-feather="menu"></span>
+  </button>
+  {{-- スペース名（管理画面では選択中のハウス、それ以外では自分が所属するハウス）。ハウスがない場合はアプリ名を表示する --}}
+  @php
+    $spaceHouse = request()->routeIs('admin.*')
+        ? \App\Models\House::find(session('selected_house_id'))
+        : auth()->user()?->house;
+    $spaceName = $spaceHouse?->name ?? config('app.name');
+  @endphp
+  <a class="navbar-brand text-truncate col-md-4 mr-auto px-3" href="{{ route('user.index') }}" title="{{ $spaceName }}">{{ $spaceName }}</a>
   <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" data-toggle="collapse" data-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
     <span class="navbar-toggler-icon"></span>
   </button>
@@ -91,9 +110,12 @@
 @endif
 <!-- Sidebar end -->
     <main role="main" class="col-md-10 ml-sm-auto px-md-4">
+      {{-- hide_titleを指定した画面では見出しを表示しない（titleはブラウザのタブ名にだけ使う） --}}
+      @sectionMissing('hide_title')
       <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
         <h1 class="h2">@yield('title')</h1>
       </div>
+      @endif
       {{-- 以下<x-alert></x-alert>はLaravelのsession flash messageという機能
       データ登録など行った際に「成功した」というメッセージをsettionに入れる
       →viewにsessionからメッセージを取り出して１回だけ画面に表示する
@@ -138,6 +160,19 @@
       $(function () {
         $('[data-toggle="tooltip"]').tooltip();
       });
+
+      //左メニューの表示/非表示を切り替え、ページを移動しても状態が続くようブラウザに保存する
+      (function () {
+        var root = document.documentElement;
+        var button = document.getElementById('sidebar-toggle');
+        button.setAttribute('aria-expanded', String(!root.classList.contains('sidebar-hidden')));
+
+        button.addEventListener('click', function () {
+          var hidden = root.classList.toggle('sidebar-hidden');
+          button.setAttribute('aria-expanded', String(!hidden));
+          try { localStorage.setItem('sidebarHidden', hidden ? '1' : '0'); } catch (e) {}
+        });
+      })();
     </script>
     @yield('script')
     <!-- Scripts end -->

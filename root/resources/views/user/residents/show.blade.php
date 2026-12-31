@@ -33,7 +33,9 @@
 
         {{-- 詳細項目：ラベルと値の2カラム --}}
         <table style="width:100%; border-collapse:collapse; font-size:15px;">
+            {{-- メールアドレスは紐づくUser（ログインアカウント）に登録されているものを表示する --}}
             @foreach ([
+                __('app.residents.show.label_email')      => $resident->user?->email,
                 __('app.residents.show.label_work')       => $resident->job,
                 __('app.residents.show.label_likes')      => $resident->likes,
                 __('app.residents.show.label_cant_eat')   => $resident->cant_eat,
@@ -42,7 +44,7 @@
             ] as $label => $value)
             <tr style="border-bottom:1px solid #f0f0f0;">
                 <th style="text-align:left; padding:12px 8px; color:#757575; font-weight:600; width:140px;">{{ $label }}</th>
-                <td style="padding:12px 8px;">{{ $value }}</td>
+                <td style="padding:12px 8px; overflow-wrap:anywhere;">{{ $value }}</td>
             </tr>
             @endforeach
         </table>

@@ -1,10 +1,14 @@
 @extends('layouts.admin')
 @section('title', __('app.residents.edit.title'))
+@section('hide_title', '1')
 
 @section('content')
-<h1>{{ __('app.residents.edit.title') }}</h1>
+<form action="{{ route('user.residents.update', $resident) }}" method="POST" enctype="multipart/form-data" class="profile-edit">
+    @csrf
+    @method('PATCH')
 
-<div class="card-panel" style="max-width:560px;">
+{{-- 入力カード --}}
+<div class="card-panel profile-edit-main">
     @if ($errors->any())
         <div class="alert alert-danger">
             <ul style="margin:0; padding-left:1.2rem;">
@@ -15,9 +19,6 @@
         </div>
     @endif
 
-    <form action="{{ route('user.residents.update', $resident) }}" method="POST" enctype="multipart/form-data">
-        @csrf
-        @method('PATCH')
         <div class="form-group">
             <label>{{ __('app.residents.edit.label_name') }}</label>
             <input type="text" name="name" value="{{ old('name', $resident->name) }}" style="width:100%;">
@@ -47,17 +48,6 @@
             <textarea name="bio" rows="6" style="width:100%;">{{old('bio',$resident->bio)}}</textarea>
         </div>
 
-        <div class="form-group">
-            <label>{{ __('app.residents.edit.label_picture') }}</label>
-            @if($resident->image_path)
-                <div style="margin-bottom:8px;">
-                    <img src="{{ asset('storage/' . $resident->image_path) }}" class="table-img-thumb" style="width:80px; height:80px;">
-                    <p style="font-size:.75rem; color:var(--text-muted); margin:4px 0 0;">{{ __('app.residents.edit.picture_note') }}</p>
-                </div>
-            @endif
-            <input type="file" name="image" accept="image/*">
-        </div>
-
         {{-- 退去日はユーザー側では操作できない（管理側のみの項目） --}}
 
         {{-- formタグに enctype="multipart/form-data" があるか確認（既存の画像アップがあるなら多分ある） --}}
@@ -67,6 +57,49 @@
         </div>
 
         <button type="submit" class="btn btn-brand">{{ __('app.residents.edit.submit') }}</button>
-    </form>
 </div>
+
+{{-- アイコン画像カード（選んだ画像を、保存前に実際の表示と同じ丸い形で確認できる） --}}
+<div class="card-panel profile-edit-icon">
+    <div class="profile-edit-icon-title">{{ __('app.residents.edit.label_picture') }}</div>
+    <img id="icon-preview" class="profile-icon" alt="{{ __('app.residents.edit.picture_preview') }}"
+         @if($resident->image_path) src="{{ asset('storage/' . $resident->image_path) }}" @else hidden @endif>
+    <div id="icon-initial" class="profile-icon profile-icon-initial" @if($resident->image_path) hidden @endif>{{ mb_substr($resident->name, 0, 1) }}</div>
+    <div id="icon-status" class="profile-edit-icon-note" data-selected="{{ __('app.residents.edit.picture_selected') }}">{{ __('app.residents.edit.picture_hint') }}</div>
+    <label for="icon-input" class="btn btn-brand-outline profile-edit-icon-button">{{ __('app.residents.edit.picture_choose') }}</label>
+    <input type="file" id="icon-input" name="image" accept="image/*" class="sr-only">
+    @error('image') <div style="color:#c62828; font-size:.8rem;">{{ $message }}</div> @enderror
+</div>
+</form>
+@endsection
+
+@section('script')
+<script>
+    //選んだアイコン画像をその場で表示する（選択を取り消したら、登録済みの画像か頭文字に戻す）
+    (function () {
+        var input = document.getElementById('icon-input');
+        var preview = document.getElementById('icon-preview');
+        var initial = document.getElementById('icon-initial');
+        var status = document.getElementById('icon-status');
+        var savedSrc = preview.getAttribute('src');
+        var hint = status.textContent;
+        var objectUrl = null;
+
+        input.addEventListener('change', function () {
+            var file = input.files[0];
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            objectUrl = file ? URL.createObjectURL(file) : null;
+
+            var src = objectUrl || savedSrc;
+            if (src) {
+                preview.src = src;
+            } else {
+                preview.removeAttribute('src');
+            }
+            preview.hidden = !src;
+            initial.hidden = !!src;
+            status.textContent = file ? status.dataset.selected : hint;
+        });
+    })();
+</script>
 @endsection
