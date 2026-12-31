@@ -27,7 +27,7 @@ class HouseRuleQAController extends Controller
             'question' => 'required|string|max:500',
         ]);
 
-        $answer = $this->aiService->answer($validated['question']);
+        $answer = $this->aiService->answer($validated['question'], $request->user()->house_id);
 
         return response()->json([
             'question' => $validated['question'],

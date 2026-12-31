@@ -10,7 +10,8 @@
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.9",
-        "openai-php/client": "^0.4.1"
+        "openai-php/client": "^0.4.1",
+        "smalot/pdfparser": "^2.15"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.16",

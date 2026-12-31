@@ -4,8 +4,15 @@
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
-        <!-- Name -->
+        <!-- 招待コード（招待リンクから開いた場合は入力済みにする） -->
         <div>
+            <x-input-label for="invite_code" :value="__('app.invite.label')" />
+            <x-text-input id="invite_code" class="block mt-1 w-full" type="text" name="invite_code" :value="old('invite_code', request()->string('code'))" maxlength="20" required autocomplete="off" />
+            <x-input-error :messages="$errors->get('invite_code')" class="mt-2" />
+        </div>
+
+        <!-- Name -->
+        <div class="mt-4">
             <x-input-label for="name" :value="__('Name')" />
             <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
             <x-input-error :messages="$errors->get('name')" class="mt-2" />

@@ -23,8 +23,13 @@ Tailwind CSS 使用
                 <a href="/">
                     <x-application-logo class="w-16 h-16 fill-current text-green-700" />
                 </a>
-                <span class="mt-2 text-lg font-bold text-green-800 tracking-wide">Share.app</span>
+                <span class="mt-2 text-lg font-bold text-green-800 tracking-wide">ShareHome</span>
             </div>
+
+            {{-- カードの上に置く要素（ログイン画面の「新規ワークスペース」ボタンなど） --}}
+            @isset($top)
+                <div class="w-full sm:max-w-md mt-6 px-6 sm:px-0">{{ $top }}</div>
+            @endisset
 
             <div class="w-full sm:max-w-md mt-6 px-6 py-6 bg-white shadow-xl overflow-hidden sm:rounded-xl border border-gray-100">
                 {{ $slot }}

@@ -336,6 +336,35 @@ summary::-webkit-details-marker {
   color: var(--brand);
 }
 
+/* 開閉できるサブメニュー */
+.sidebar-group > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.sidebar-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sidebar-group-arrow {
+  margin-left: auto;
+  transition: transform .15s ease-in-out;
+}
+
+.sidebar-group[open] .sidebar-group-arrow {
+  transform: rotate(180deg);
+}
+
+.sidebar-submenu .nav-link {
+  margin-left: 32px;
+  font-size: .82rem;
+}
+
+.sidebar-submenu .nav-link.disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 .sidebar-heading {
   font-size: .75rem;
   text-transform: uppercase;
@@ -403,17 +432,22 @@ summary::-webkit-details-marker {
 }
 
 /*
- * 季節のトランジション画面（画面切替時に2秒ほど表示）
+ * 季節のトランジション画面（左メニューからの移動時だけ1.4秒ほど表示）
  */
 
 .seasonal-transition {
+  display: none;
   position: fixed;
   inset: 0;
   z-index: 9999;
   overflow: hidden;
   opacity: 1;
-  transition: opacity .6s ease;
+  transition: opacity .4s ease;
   pointer-events: none;
+}
+
+.seasonal-transition-show {
+  display: block;
 }
 
 .seasonal-transition-hide {
@@ -467,10 +501,768 @@ summary::-webkit-details-marker {
   bottom: 10%;
   left: -80px;
   font-size: 48px;
-  animation: seasonal-walk 2s linear forwards;
+  animation: seasonal-walk 1.4s linear forwards;
 }
 
 @keyframes seasonal-walk {
   0%   { left: -80px; }
   100% { left: 105%; }
+}
+
+/*
+ * スケジュール（カレンダー）
+ */
+
+.schedule-toolbar,
+.schedule-month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-toolbar {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.schedule-month {
+  min-width: 120px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.schedule-calendar {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.schedule-calendar th {
+  padding: 8px 0;
+  text-align: center;
+  font-size: 12px;
+  background: var(--brand-light);
+}
+
+.schedule-calendar td {
+  height: 96px;
+  padding: 4px;
+  vertical-align: top;
+  border: 1px solid var(--border);
+}
+
+.schedule-calendar td.is-outside {
+  background: var(--bg);
+  opacity: .5;
+}
+
+.schedule-day {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.schedule-day:hover {
+  background: var(--brand-light);
+}
+
+.schedule-calendar .is-holiday {
+  color: #c62828;
+}
+
+.schedule-calendar .is-saturday {
+  color: #1565c0;
+}
+
+.schedule-calendar .schedule-day.is-today {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+}
+
+.schedule-item {
+  display: block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-row {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 72px;
+}
+
+.schedule-row:last-child {
+  border-bottom: none;
+}
+
+.schedule-row:target {
+  background: var(--brand-light);
+}
+
+.schedule-row-date {
+  flex: 0 0 96px;
+  font-weight: 600;
+}
+
+/*
+ * Home（新着リマインド・天気予報を中央に広めに表示）
+ */
+
+.home-main {
+  max-width: 960px;
+  margin: 2rem auto;
+}
+
+.home-card-title {
+  margin-bottom: 16px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/*
+ * 左メニューの表示/非表示
+ */
+
+.sidebar-toggle {
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-left: 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--brand-light);
+  color: var(--brand-dark);
+}
+
+/* スマホ幅では開閉をハンバーガーボタンに任せるため、PC幅だけに適用する */
+@media (min-width: 768px) {
+  .sidebar-hidden #sidebarMenu {
+    display: none !important;
+  }
+
+  .sidebar-hidden main {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}
+
+/* HomeのNEWSカード内のグループ */
+.home-news-group + .home-news-group {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.home-news-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.home-news-heading::-webkit-details-marker {
+  display: none;
+}
+
+.home-news-group[open] > .home-news-heading {
+  margin-bottom: 8px;
+}
+
+.home-news-arrow {
+  color: var(--text-muted);
+  transition: transform .15s ease-in-out;
+}
+
+.home-news-group[open] .home-news-arrow {
+  transform: rotate(180deg);
+}
+
+.home-news-row {
+  display: flex;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.home-news-date {
+  flex: 0 0 96px;
+  color: var(--text-muted);
+}
+
+.home-news-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * リマインド登録フォーム
+ */
+
+.remind-form-card {
+  max-width: 640px;
+  margin: 1.5rem auto;
+  padding: 2rem;
+}
+
+.remind-field {
+  margin-bottom: 1.5rem;
+}
+
+.remind-field legend {
+  margin-bottom: .3rem;
+  color: var(--text-muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+/* ボタン型のラジオボタン（見た目は.pill-linkに合わせる） */
+.choice-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-pill {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+
+.choice-pill input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-pill span {
+  display: block;
+  padding: 6px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: .85rem;
+  font-weight: 400;
+  transition: all .15s ease-in-out;
+}
+
+.choice-pill:hover span {
+  border-color: var(--brand);
+  background: var(--brand-light);
+}
+
+.choice-pill input:checked + span {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.choice-pill input:focus-visible + span {
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, .25);
+}
+
+.remind-line-notify {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: .8rem 1rem;
+  border-radius: 8px;
+  background: var(--brand-light);
+  color: var(--text);
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.remind-line-notify input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+}
+
+.image-drop {
+  position: relative;
+  padding: 24px 16px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-align: center;
+  transition: all .15s ease-in-out;
+}
+
+.image-drop:hover,
+.image-drop:focus-within {
+  border-color: var(--brand);
+  background: var(--brand-light);
+}
+
+.image-drop input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.image-drop img {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 8px;
+}
+
+.image-drop .feather {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 8px;
+}
+
+.image-drop-note {
+  margin-top: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.remind-submit {
+  width: 100%;
+  padding: .7rem;
+}
+
+/*
+ * リマインド一覧（月別の履歴）
+ */
+
+.remind-list {
+  max-width: 800px;
+  margin: 1.5rem auto;
+}
+
+.remind-month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.remind-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.remind-categories .pill-link {
+  margin-right: 0;
+}
+
+.remind-list-card {
+  padding: .5rem 1.5rem;
+}
+
+.remind-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.remind-item + .remind-item {
+  border-top: 1px solid var(--border);
+}
+
+.remind-item-image {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.remind-item-noimage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-light);
+  color: var(--brand);
+}
+
+.remind-item-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.remind-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.remind-item-category {
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  font-weight: 600;
+}
+
+.remind-item-title {
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.remind-item-comment {
+  color: var(--text-muted);
+  white-space: pre-line;
+}
+
+.remind-empty {
+  padding: 32px 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* スマホ幅で長いスペース名が右上のボタンに重ならないようにする */
+@media (max-width: 767.98px) {
+  .navbar-brand.text-truncate {
+    max-width: calc(100% - 80px);
+  }
+}
+
+/*
+ * プロフィール編集（入力カードの右にアイコン画像カードを並べる。狭い画面では縦に並ぶ）
+ */
+
+.profile-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  margin: 1.5rem 0;
+}
+
+.profile-edit-main {
+  flex: 1 1 360px;
+  max-width: 560px;
+}
+
+.profile-edit-icon {
+  flex: 0 1 280px;
+  text-align: center;
+}
+
+.profile-edit-icon-title {
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+
+.profile-icon {
+  width: 160px;
+  height: 160px;
+  border: 3px solid var(--brand);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-icon-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  background: var(--brand-light);
+  color: var(--brand);
+  font-size: 56px;
+  font-weight: 600;
+}
+
+.profile-icon[hidden] {
+  display: none;
+}
+
+.profile-edit-icon-note {
+  margin: 12px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.profile-edit-icon-button {
+  display: inline-block;
+  margin: 0;
+  font-size: .9rem;
+}
+
+.profile-edit-icon:focus-within .profile-edit-icon-button {
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, .25);
+}
+
+/*
+ * 左メニューの下部に表示する自分のアイコン
+ */
+
+.sidebar-sticky {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-sticky > .nav {
+  flex-shrink: 0;
+}
+
+.sidebar-me {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  margin-bottom: 32px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* 管理画面の左カード下部（ワークスペース選択に戻るボタン） */
+.sidebar-bottom {
+  flex-shrink: 0;
+  margin-top: auto;
+  margin-bottom: 32px;
+  padding: 14px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-bottom .btn {
+  display: block;
+  white-space: normal;
+}
+
+.sidebar-me[href]:hover {
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  text-decoration: none;
+}
+
+.sidebar-me-icon {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--brand);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.sidebar-me-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-light);
+  color: var(--brand);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.sidebar-me-name {
+  font-size: 1rem;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * 管理画面のRules（回答のしかた・資料の登録）
+ */
+
+.rules-page {
+  display: grid;
+  gap: 20px;
+  max-width: 800px;
+  margin: 1.5rem auto;
+}
+
+.rules-page > * {
+  min-width: 0;
+}
+
+.rules-head {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.rules-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--brand-light);
+  color: var(--brand);
+}
+
+.rules-icon .feather {
+  width: 20px;
+  height: 20px;
+}
+
+.rules-page h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.rules-page h2 label {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.rules-head p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.rules-page textarea {
+  display: block;
+  width: 100%;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.rules-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.rules-note {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.rules-file-name {
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rules-page .rules-list-title {
+  margin-bottom: 8px;
+}
+
+.rules-count {
+  margin-left: 4px;
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  font-size: 12px;
+}
+
+.rules-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+}
+
+.rules-item + .rules-item {
+  border-top: 1px solid var(--border);
+}
+
+.rules-type {
+  flex-shrink: 0;
+  width: 44px;
+  padding: 10px 0;
+  border-radius: 8px;
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rules-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.rules-item-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rules-item summary {
+  width: fit-content;
+  margin-top: 4px;
+  color: var(--brand);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rules-text {
+  max-height: 320px;
+  margin-top: 8px;
+  padding: 14px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rules-delete {
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.rules-delete:hover,
+.rules-delete:focus-visible {
+  background: #fdecea;
+  color: #c62828;
 }

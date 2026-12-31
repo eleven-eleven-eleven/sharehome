@@ -35,6 +35,7 @@ return [
         'key'=> env('OPENWEATHER_API_KEY'),
     ],
 
+    //初回のマイグレーションでEpkotの設定として取り込むためだけに使う。通知には各ハウスの設定（housesテーブル）を使う
     'line' => [
         'channel_access_token' => env('LINE_CHANNEL_ACCESS_TOKEN'),
         'group_id'             => env('LINE_GROUP_ID'),

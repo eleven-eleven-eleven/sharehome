@@ -1,80 +1,57 @@
 @extends('layouts.admin')
 @section('title', __('app.reminds.index.title'))
+@section('hide_title', '1')
+
+@php
+    $locale = app()->getLocale();
+    //月やカテゴリを切り替えても、もう一方の選択を保ったままにするためのURL
+    $url = fn ($targetMonth, $targetCategory) => route('user.reminds.index', array_filter([
+        'month' => $targetMonth->format('Y-m'),
+        'category' => $targetCategory,
+    ]));
+@endphp
 
 @section('content')
-<div style="margin-bottom:20px;">
-    <a href="{{ route('user.reminds.create') }}" class="btn btn-brand">
-        {{ __('app.reminds.index.new_remind') }}
-    </a>
-
-    <form method="GET" action="{{ route('user.reminds.index') }}" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:12px;">
-        <input type="hidden" name="category" value="{{ $category }}">
-        <input type="text" name="keyword" value="{{ $keyword }}" placeholder="{{ __('app.reminds.index.search_placeholder') }}" style="max-width:220px;">
-        <button type="submit" class="btn btn-brand-outline">{{ __('app.reminds.index.search') }}</button>
-
-        @if($keyword || $category)
-            <a href="{{ route('user.reminds.index') }}" class="btn btn-brand-outline">{{ __('app.reminds.index.clear') }}</a>
+<div class="remind-list">
+    {{-- 月の切り替え（リマインドは登録日で記録されるため、今月より先には進めない） --}}
+    <div class="remind-month-nav">
+        <a href="{{ $url($month->copy()->subMonth(), $category) }}" class="btn btn-brand-outline">‹ {{ __('app.reminds.index.prev_month') }}</a>
+        <span class="schedule-month">{{ $month->copy()->locale($locale)->isoFormat(__('app.schedules.month_format')) }}</span>
+        @if ($month->lt(now()->startOfMonth()))
+            <a href="{{ $url($month->copy()->addMonth(), $category) }}" class="btn btn-brand-outline">{{ __('app.reminds.index.next_month') }} ›</a>
+        @else
+            <span class="btn btn-brand-outline disabled" aria-disabled="true">{{ __('app.reminds.index.next_month') }} ›</span>
         @endif
-    </form>
-</div>
+    </div>
 
-<h5 class="mb-3">
-    @if($keyword)
-        {{ __('app.reminds.index.search_results', ['keyword' => $keyword]) }}
-    @elseif($category)
-        {{ $category }}
-    @else
-        {{ __('app.reminds.index.recent_title') }}
-    @endif
-</h5>
+    {{-- カテゴリの絞り込み --}}
+    <div class="remind-categories">
+        <a href="{{ $url($month, null) }}" class="pill-link {{ $category ? '' : 'active' }}">{{ __('app.reminds.index.all') }}</a>
+        @foreach ($categories as $cat)
+            <a href="{{ $url($month, $cat) }}" class="pill-link {{ $category === $cat ? 'active' : '' }}">{{ $cat }}</a>
+        @endforeach
+    </div>
 
-<div class="card-panel" style="padding:0;">
-<table class="table table-hover" style="margin-bottom:0;">
-    <tr>
-        <th>{{ __('app.reminds.index.col_image') }}</th><th>{{ __('app.reminds.index.col_date') }}</th><th>{{ __('app.reminds.index.col_title') }}</th>
-        <th style="position:relative; white-space:nowrap;">
-            <details>
-                <summary style="cursor:pointer; color:inherit; font:inherit; list-style:none;">
-                    {{ __('app.reminds.index.col_category') }}{{ $category ? "：{$category}" : '' }} ▾
-                </summary>
-                <div style="position:absolute; top:100%; left:0; z-index:20; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:8px; min-width:160px;">
-                    <form method="GET" action="{{ route('user.reminds.index') }}">
-                        <input type="hidden" name="keyword" value="{{ $keyword }}">
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                            <button type="submit" name="category" value="" class="pill-link" style="border:none; text-align:left; width:100%; cursor:pointer; {{ ! $category ? 'background:var(--brand); color:white;' : 'background:none;' }}">
-                                {{ __('app.reminds.index.all_recent') }}
-                            </button>
-                            @foreach($categories as $cat)
-                                <button type="submit" name="category" value="{{ $cat }}" class="pill-link" style="border:none; text-align:left; width:100%; cursor:pointer; {{ $category === $cat ? 'background:var(--brand); color:white;' : 'background:none;' }}">
-                                    {{ $cat }}
-                                </button>
-                            @endforeach
-                        </div>
-                    </form>
+    <div class="card-panel remind-list-card">
+        @forelse ($reminds as $remind)
+            <div class="remind-item">
+                @if ($remind->image_path)
+                    <img src="{{ asset('storage/' . $remind->image_path) }}" alt="" class="remind-item-image">
+                @else
+                    <div class="remind-item-image remind-item-noimage"><span data-feather="bell"></span></div>
+                @endif
+                <div class="remind-item-body">
+                    <div class="remind-item-meta">
+                        <span class="remind-item-category">{{ $remind->category }}</span>
+                        {{ \Carbon\Carbon::parse($remind->remind_date)->locale($locale)->isoFormat('M/D (dd)') }}
+                    </div>
+                    <div class="remind-item-title">{{ $remind->title }}</div>
+                    <div class="remind-item-comment">{{ $remind->comment }}</div>
                 </div>
-            </details>
-        </th>
-    </tr>
-    @forelse($reminds as $remind)
-    <tr>
-        <td>
-            @if($remind->image_path)
-                <img src="{{ asset('storage/' . $remind->image_path) }}" class="table-img-thumb">
-            @else
-                <div class="table-img-placeholder">{!! nl2br(e(__('app.reminds.index.no_image'))) !!}</div>
-            @endif
-        </td>
-        <td>{{ $remind->remind_date }}</td>
-        <td style="font-weight:600;">{{ $remind->title }}</td>
-        <td>{{ $remind->category }}</td>
-    </tr>
-    @empty
-    <tr><td colspan="4" style="color:var(--text-muted);">{{ __('app.reminds.index.no_reminds') }}</td></tr>
-    @endforelse
-</table>
+            </div>
+        @empty
+            <div class="remind-empty">{{ __('app.reminds.index.no_reminds') }}</div>
+        @endforelse
+    </div>
 </div>
-
-@if($reminds instanceof \Illuminate\Contracts\Pagination\Paginator)
-    {{ $reminds->links() }}
-@endif
 @endsection

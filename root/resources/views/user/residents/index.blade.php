@@ -20,16 +20,6 @@
 @endif
 
 {{-- ユーザー画面では現住民のみを表示する --}}
-<form method="GET" action="{{ url('user/residents') }}" style="display:flex; gap:8px; align-items:center; margin: 0 0 16px;">
-    <input type="hidden" name="floor" value="{{ $floor }}">
-    <input type="text" name="keyword" value="{{ $keyword }}" placeholder="{{ __('app.residents.index.search_placeholder') }}" style="max-width:260px;">
-    <button type="submit" class="btn btn-brand">{{ __('app.residents.index.search') }}</button>
-
-    @if ($keyword || $floor)
-        <a href="{{ url('user/residents') }}" class="btn btn-brand-outline">{{ __('app.residents.index.clear') }}</a>
-    @endif
-</form>
-
 <div class="card-panel" style="padding:0;">
 <table class="table table-hover" style="margin-bottom:0;">
     <tr>
@@ -46,7 +36,6 @@
                 </summary>
                 <div style="position:absolute; top:100%; left:0; z-index:20; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow); padding:8px; min-width:120px;">
                     <form method="GET" action="{{ url('user/residents') }}">
-                        <input type="hidden" name="keyword" value="{{ $keyword }}">
                         <div style="display:flex; flex-direction:column; gap:4px;">
                             <button type="submit" name="floor" value="" class="pill-link {{ ($floor === null || $floor === '') ? 'active' : '' }}" style="border:none; background:none; text-align:left; width:100%; cursor:pointer; {{ ($floor === null || $floor === '') ? 'background:var(--brand); color:white;' : '' }}">
                                 {{ __('app.residents.index.filter_all') }}

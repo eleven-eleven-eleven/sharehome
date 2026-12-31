@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Concerns\ParsesMonth;
+//表示する月をURLから読み取る共通処理
 use App\Models\Remind;
 use App\Services\Remind\RemindService;
 //切り分けたリマインドに対するCRUD処理クラス
@@ -10,29 +12,33 @@ use App\Http\Requests\StoreRemindRequest;
 
 class RemindController extends Controller
 {
+    use ParsesMonth;
+
     //RemindServiceをコンストラクタDIで受け取る(ResidentControllerと同じパターン)
     public function __construct(
         private RemindService $remindService
     ) {}
 
-    //一覧表示画面をかえす
+    //一覧表示画面をかえす（?month=2026-12 の形で指定した月の履歴を表示する。指定がなければ今月）
     public function index(Request $request)
     {
         $category = $request->query('category');
-        $keyword = $request->query('keyword');
-        //keywordはタイトル・コメントの検索ボックスの入力値
+        $month = $this->monthFrom($request);
         $houseId = auth()->user()->house_id;
         //ユーザー画面は自分が所属するハウスのデータのみを表示する
-        $reminds = $this->remindService->getList($category, $keyword, $houseId);
+        $reminds = $this->remindService->getMonthly($month, $category, $houseId);
         $categories = $this->remindService->getCategories($houseId);
 
-        return view('user.reminds.indexremind', compact('reminds','categories','category','keyword'));
+        return view('user.reminds.indexremind', compact('reminds','categories','category','month'));
     }
 
     //登録フォーム画面をかえす
     public function create()
     {
-        return view('user.reminds.createremind');
+        //LINEが未設定のハウスでは、LINE通知を選べないようにする
+        $lineEnabled = (bool) auth()->user()->house?->hasLineSettings();
+
+        return view('user.reminds.createremind', compact('lineEnabled'));
     }
 
     //FormRequestのバリデーション後、サービスクラスに登録処理を委譲する
@@ -61,6 +67,7 @@ class RemindController extends Controller
     //サービスクラスに削除処理を委譲する
     public function destroy(Remind $remind)
     {
+        $this->ensureSameHouse($remind);
         $this->remindService->delete($remind);
         return redirect()->route('user.reminds.index');
     }
@@ -68,7 +75,16 @@ class RemindController extends Controller
     //Home画面のチェックボタンから呼ばれる：チェック済みにして元の画面へ戻す
     public function check(Remind $remind)
     {
+        $this->ensureSameHouse($remind);
         $this->remindService->markChecked($remind);
         return redirect()->back();
+    }
+
+    //自分が所属するハウスのリマインドでなければ処理を中断する
+    private function ensureSameHouse(Remind $remind): void
+    {
+        if ($remind->house_id !== auth()->user()->house_id) {
+            abort(403);
+        }
     }
 }

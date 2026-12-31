@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Share.app is a Laravel web app for residents of an international-exchange share house. It lets
+ShareHome is a Laravel web app for residents of an international-exchange share house. It lets
 residents see each other's profiles (to spark conversation) and manage/share house "reminds"
 (recurring notices). Primary users are house residents in their 20s-40s.
 

@@ -3,27 +3,26 @@
 namespace App\Services\Resident;
 
 use App\Models\Resident;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ResidentService
 {
     /**
-     * 一覧取得（フィルタ・キーワード検索・階数フィルタ・ハウス絞り込み）
+     * 現住民（退去日が空の住民）の一覧取得（階数フィルタ・ハウス絞り込み）
      * $floor: 部屋番号の百の位（3桁目）で判断する階数。例）106→1階、205→2階
      * $houseId: nullの場合は該当なし（house_id IS NULLの行のみ）になる想定で、常に絞り込みを適用する
      */
-    public function getList(string $filter, ?string $keyword, ?int $floor = null, ?int $houseId = null)
+    public function getList(?int $floor = null, ?int $houseId = null)
     {
         return Resident::query()
             ->with('user')
             ->where('house_id', $houseId)
-            ->when($filter === 'current', fn ($q) => $q->whereNull('moved_out_at'))
-            //when()：条件付きでクエリ組み立て処理を実行するか決める分岐
+            ->whereNull('moved_out_at')
             //moved_out_at IS NULL
-            ->when($filter === 'former',  fn ($q) => $q->whereNotNull('moved_out_at'))
-            //moved_out_at IS NOT NULL
-            ->when($keyword, fn ($q) => $q->where('name', 'like', "%{$keyword}%"))
+            //when()：条件付きでクエリ組み立て処理を実行するか決める分岐
             ->when($floor !== null, fn ($q) => $q->whereBetween('room_number', [$floor * 100, $floor * 100 + 99]))
             ->get();
     }
@@ -41,6 +40,22 @@ class ResidentService
             ->unique()
             ->sort()
             ->values();
+    }
+
+    /**
+     * アカウント登録直後の、名前だけが入ったプロフィールを作成する（残りは本人が編集画面で入力する）
+     */
+    public function createForUser(User $user): Resident
+    {
+        return Resident::create([
+            'user_id' => $user->id,
+            'house_id' => $user->house_id,
+            'name' => $user->name,
+            'likes' => '',
+            'cant_eat' => '',
+            'bio' => '',
+            'image_path' => '',
+        ]);
     }
 
     /**
@@ -103,6 +118,27 @@ class ResidentService
             Storage::disk('public')->delete($resident->image_path);
         }
         $resident->delete();
+    }
+
+    /**
+     * 管理者による削除（削除した人数を返す）。住民データと一緒にログインアカウントも削除する
+     * $houseIdで絞り込み、他のハウスの住民IDが送られてきても削除しない
+     */
+    public function deleteMany(array $residentIds, int $houseId): int
+    {
+        $residents = Resident::where('house_id', $houseId)->whereIn('id', $residentIds)->get();
+
+        //transaction()：途中で失敗したら全員分の削除を取り消す
+        DB::transaction(function () use ($residents) {
+            $residents->each->delete();
+            //管理ユーザーのアカウントは、管理画面に入れなくなるのを防ぐため削除しない
+            User::whereIn('id', $residents->pluck('user_id')->filter())->where('role', '!=', 'admin')->delete();
+        });
+
+        //画像ファイルは取り消しができないため、DBの削除が確定してから消す
+        Storage::disk('public')->delete($residents->pluck('image_path')->filter()->all());
+
+        return $residents->count();
     }
 
     /**

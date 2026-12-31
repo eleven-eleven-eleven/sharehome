@@ -9,20 +9,18 @@
         <span data-feather="user"></span>{{ __('app.nav.residents') }}</a>
     </li>
 
-    {{-- Remind --}}
+    {{-- Rules（資料の登録） --}}
     <li class="nav-item">
-        <a class="nav-link{{ request()->route()->named('admin.reminds.index') ? ' active' : '' }}"
-          href="{{ route('admin.reminds.index') }}">
-          <span data-feather="bell"></span>{{ __('app.nav.remind') }}</a>
-    </li>
-
-    {{-- ハウス切替 --}}
-    <li class="nav-item">
-        <a class="nav-link{{ request()->route()->named('admin.houses.select') ? ' active' : '' }}"
-          href="{{ route('admin.houses.select') }}">
-          <span data-feather="repeat"></span>{{ __('app.nav.switch_house') }}</a>
+      <a class="nav-link{{ request()->route()->named('admin.rules.*') ? ' active' : '' }}"
+        href="{{ route('admin.rules.index') }}">
+        <span data-feather="book-open"></span>{{ __('app.nav.rules') }}</a>
     </li>
 
   </ul>
+
+  {{-- 左カードの一番下：ワークスペース（ハウス）の選択画面に戻る --}}
+  <div class="sidebar-bottom">
+    <a class="btn btn-brand-outline" href="{{ route('admin.houses.select') }}">{{ __('app.nav.back_to_workspaces') }}</a>
+  </div>
 </div>
 </nav>

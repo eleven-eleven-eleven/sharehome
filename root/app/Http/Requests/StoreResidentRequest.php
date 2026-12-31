@@ -26,12 +26,12 @@ class StoreResidentRequest extends FormRequest
         return [
             'name'       => 'required|string|max:100',
             'job'        => 'nullable|string|max:100',
-            'likes'      => 'required|string|max:255',
+            'likes'      => 'nullable|string|max:255',
             'cant_eat'   => 'required|string|max:255',
             'birthplace' => 'nullable|string|max:100',
             //room_numberはユーザー側では編集できないため検証項目に含めない
-            'image'      => 'required|image|max:2048',
-            'bio'        => 'required|string|max:500',
+            'image'      => 'nullable|image|max:2048',
+            'bio'        => 'nullable|string|max:500',
             'photos'     => 'nullable|array|max:3',
             'photos.*'   => 'image|max:2048',
 
