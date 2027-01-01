@@ -1049,10 +1049,33 @@ summary::-webkit-details-marker {
   align-items: center;
   gap: 10px;
   margin-top: auto;
-  margin-bottom: 32px;
   padding: 14px 20px;
   border-top: 1px solid var(--border);
   color: var(--text);
+}
+
+.sidebar-account {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 10px 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sidebar-account .feather {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-account:hover,
+.sidebar-account.active {
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  text-decoration: none;
 }
 
 /* 管理画面の左カード下部（ワークスペース選択に戻るボタン） */
@@ -1265,4 +1288,101 @@ summary::-webkit-details-marker {
 .rules-delete:focus-visible {
   background: #fdecea;
   color: #c62828;
+}
+
+/* ハウスルールのLLM質問画面 */
+.qa-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.qa-example {
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.qa-example:hover,
+.qa-example:focus-visible {
+  border-color: var(--brand);
+  background: var(--brand-light);
+  color: var(--brand-dark);
+}
+
+.qa-question {
+  width: fit-content;
+  max-width: 85%;
+  margin: 0 0 20px auto;
+  padding: 10px 16px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--brand-light);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qa-answer {
+  display: flex;
+  gap: 14px;
+}
+
+.qa-answer-body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.qa-answer-text {
+  margin-bottom: 10px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qa-loading {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* アカウント設定 */
+.account-field + .account-field {
+  margin-top: 16px;
+}
+
+.account-field label {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.account-field input {
+  display: block;
+  width: 100%;
+}
+
+.account-error {
+  margin: 6px 0 0;
+  color: #c62828;
+  font-size: 13px;
+}
+
+.account-danger-icon {
+  background: #fdecea;
+  color: #c62828;
+}
+
+.account-delete summary {
+  width: fit-content;
+  color: #c62828;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-delete form {
+  margin-top: 16px;
 }

@@ -3,14 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\Resident\ResidentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-// use Illuminate\View\View;
+use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function __construct(
+        private ResidentService $residentService
+    ) {}
+
     /**
      * Display the user's profile form.
      */
@@ -50,7 +55,8 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        //アイコンや詳細写真のファイルも一緒に削除する
+        $this->residentService->deleteAccount($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

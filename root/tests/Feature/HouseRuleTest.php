@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\House;
+use App\Models\HouseDocument;
 use App\Models\HouseRule;
 use App\Models\User;
 use App\Services\AI\HouseRuleAIService;
+use App\Services\HouseDocument\DocumentExcerptService;
 use App\Services\HouseRule\HouseRuleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -101,6 +103,44 @@ class HouseRuleTest extends TestCase
         $this->assertSame("【ゴミ出し】\n- 可燃ゴミは火曜日", app(HouseRuleService::class)->toText($this->house->id));
     }
 
+    private function document(string $content, ?House $house = null, string $name = '規約.txt'): void
+    {
+        HouseDocument::create(['house_id' => ($house ?? $this->house)->id, 'original_name' => $name, 'file_path' => 'x', 'content' => $content]);
+    }
+
+    public function test_llm_is_given_both_rules_and_documents_of_own_house(): void
+    {
+        $this->rule('可燃ゴミは火曜日');
+        $this->document('駐輪場は1人1台まで');
+        $this->document('別ハウスの資料', House::create(['name' => '別']));
+        config(['llm.provider' => 'ollama']);
+        Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => '1台です']]]])]);
+
+        $this->actingAs($this->user)->postJson('/user/house_qa', ['question' => '自転車は何台？'])
+            ->assertOk()->assertJson(['answer' => '1台です']);
+
+        Http::assertSent(function ($request) {
+            $prompt = $request['messages'][0]['content'];
+
+            return str_contains($prompt, '可燃ゴミは火曜日') && str_contains($prompt, "《規約.txt》\n駐輪場は1人1台まで")
+                && ! str_contains($prompt, '別ハウスの資料');
+        });
+    }
+
+    public function test_only_related_parts_of_long_documents_are_given_to_the_llm(): void
+    {
+        config(['llm.document_chars' => 700]);
+        $filler = implode("\n", array_fill(0, 200, '共用廊下の照明と空調の点検について定めます。'));
+        $this->document($filler."\n粗大ごみ は事前に市へ申し込みます。\n".$filler);
+
+        $text = app(DocumentExcerptService::class)->toText($this->house->id, '粗大ゴミの捨て方は？');
+        $this->assertStringContainsString('粗大ごみ は事前に市へ申し込みます。', $text);
+        $this->assertLessThan(800, mb_strlen($text));
+
+        //関係する部分がなければ資料は渡さない
+        $this->assertSame('', app(DocumentExcerptService::class)->toText($this->house->id, 'XYZ'));
+    }
+
     public function test_question_is_answered(): void
     {
         //外部APIは呼ばず、質問者のハウスIDが渡ることだけを確認する
@@ -109,5 +149,12 @@ class HouseRuleTest extends TestCase
 
         $this->actingAs($this->user)->postJson('/user/house_qa', ['question' => 'ゴミの日は？'])
             ->assertOk()->assertJson(['answer' => '火曜日です']);
+    }
+
+    public function test_question_page_has_no_heading_above_the_form(): void
+    {
+        $this->actingAs($this->user)->get('/user/house_qa')->assertOk()
+            ->assertSee('id="qaForm"', false)
+            ->assertDontSee('<h1', false);
     }
 }

@@ -24,6 +24,29 @@ return [
         'rules_ask' => 'LLM質問機能',
     ],
 
+    //アカウント設定（ログイン用の情報）
+    'account' => [
+        'title' => 'アカウント設定',
+        'info_title' => 'ログイン情報',
+        'info_description' => 'アカウントの名前とメールアドレスを変更します。住人一覧に表示される名前は「自分のプロフィールを編集する」から変更できます。',
+        'name' => 'アカウント名',
+        'email' => 'メールアドレス',
+        'save' => '保存する',
+        'info_saved' => 'ログイン情報を変更しました。',
+        'password_title' => 'パスワードの変更',
+        'password_description' => '8文字以上で、ほかのサービスと違うパスワードを設定してください。',
+        'current_password' => '現在のパスワード',
+        'password' => '新しいパスワード',
+        'password_confirmation' => '新しいパスワード（確認）',
+        'password_submit' => '変更する',
+        'password_saved' => 'パスワードを変更しました。',
+        'delete_title' => 'アカウントの削除',
+        'delete_description' => 'アカウントと住人のプロフィールを削除します。元に戻すことはできません。',
+        'delete_open' => '削除の手続きに進む',
+        'delete_password' => '確認のため、現在のパスワードを入力してください',
+        'delete_submit' => 'アカウントを削除する',
+    ],
+
     'home' => [
         'forecast_title' => '📍 Tokyo の天気予報',
         'today' => '今日',
@@ -115,7 +138,7 @@ return [
         ],
         'rules' => [
             'title' => '資料の登録',
-            'description' => '住民規約やゴミの分別表など、このハウスの資料を登録します。',
+            'description' => '住民規約やゴミの分別表など、このハウスの資料を登録します。LLM質問機能の回答に使われます。',
             'label_file' => 'ファイル',
             'file_prompt' => 'クリックまたはドラッグ＆ドロップでファイルを選択',
             'list_title' => '登録済みの資料',

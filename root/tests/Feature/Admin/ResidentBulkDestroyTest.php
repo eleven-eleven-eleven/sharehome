@@ -137,4 +137,17 @@ class ResidentBulkDestroyTest extends TestCase
 
         $this->assertModelExists($resident);
     }
+
+    public function test_bulk_delete_removes_icon_and_photo_files(): void
+    {
+        $resident = $this->resident('A', $this->house, ['image_path' => 'residents/a.jpg']);
+        $resident->images()->create(['image_path' => 'resident_photos/a.jpg']);
+        Storage::disk('public')->put('residents/a.jpg', 'x');
+        Storage::disk('public')->put('resident_photos/a.jpg', 'x');
+
+        $this->bulkDelete([$resident->id]);
+
+        $this->assertModelMissing($resident);
+        Storage::disk('public')->assertMissing(['residents/a.jpg', 'resident_photos/a.jpg']);
+    }
 }

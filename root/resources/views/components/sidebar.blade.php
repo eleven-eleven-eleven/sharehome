@@ -106,5 +106,9 @@
     @endif
     <span class="sidebar-me-name">{{ $myName }}</span>
   </a>
+  {{-- ログイン用のメールアドレスやパスワードの変更 --}}
+  <a class="sidebar-account{{ request()->route()->named('profile.edit') ? ' active' : '' }}" href="{{ route('profile.edit') }}">
+    <span data-feather="settings"></span>{{ __('app.account.title') }}
+  </a>
 </div>
 </nav>

@@ -45,8 +45,8 @@
 | フロントエンド | Blade / Bootstrap 4・独自CSS（ログイン後の画面） / Tailwind CSS・Alpine.js・Vite（ログイン・登録画面） |
 | データベース | MySQL 8.0 / Eloquent ORM |
 | インフラ | Docker（Ubuntu環境） |
-| 外部API | OpenWeatherMap API、LINE Messaging API、OpenAI API |
-| AIモデル | アプリ内のハウスルールQ&A：gpt-4o-mini / 開発支援：Claude Sonnet 5.5 |
+| 外部API | OpenWeatherMap API、LINE Messaging API、OpenAI API（ローカルのOllamaにも切り替え可能） |
+| AIモデル | アプリ内のハウスルールQ&A：gpt-4o-mini または qwen3:4b-instruct（Ollama） / 開発支援：Claude Sonnet 5.5 |
 | テスト | PHPUnit |
 
 ---
@@ -67,7 +67,8 @@
 - 住民：現住民の一覧（階数での絞り込み）、プロフィール詳細（登録メールアドレスを含む）、自分のプロフィール編集（アイコン画像のプレビュー、写真の追加）
 - リマインド：匿名での投稿（画像添付可）、月別・カテゴリ別の履歴表示、グループLINEへの通知（投稿時に選択。同じカテゴリが6件以上になったときは自動）
 - スケジュール：カレンダーへの予定の追加・閲覧（追加は誰でも、削除は登録者だけ）
-- ハウスルール：ルールの閲覧・追加・削除、登録済みのルールをもとに答えるLLM質問機能
+- ハウスルール：ルールの閲覧・追加・削除、登録済みのルールと、管理者が登録した資料をもとに答えるLLM質問機能（資料が長い場合は質問に関係する部分だけを参照）
+- アカウント設定：ログイン用の名前・メールアドレス・パスワードの変更、アカウントの削除（パスワードの入力が必要）
 - 表示設定：日本語／英語の切り替え、テーマカラーの変更（10色）、左メニューの表示／非表示
 
 ### 管理ユーザー側
@@ -75,6 +76,7 @@
 - ワークスペース（ハウス）の選択・名前の変更・削除
 - 招待コードの確認・リンクのコピー・再発行
 - LINE通知の設定（ハウスごとにチャネルアクセストークンとグループIDを登録）
+- 資料（PDF・TXT）の登録・削除と、LLM質問機能の回答のしかたの設定
 - 現住民の一覧（階数での絞り込み）と人数の表示
 - 住民の削除（1人ずつ・一括）。ログインアカウントも同時に削除される
 
@@ -90,12 +92,16 @@ Laravel本体は `root/` にあります。
 docker compose up -d
 ```
 
-2. `root/.env.example` を `root/.env` にコピーし、`DB_*` をDockerの設定に合わせる。外部APIを使う場合は次の項目も追加する
+2. `root/.env.example` を `root/.env` にコピーし、`DB_*` をDockerの設定に合わせる。外部APIを使う場合は次の項目も設定する
 
 | 項目 | 用途 |
 |------|------|
 | `OPENWEATHER_API_KEY` | Homeの天気予報 |
-| `OPENAI_API_KEY` | ハウスルールのLLM質問機能 |
+| `LLM_PROVIDER` | ハウスルールのLLM質問機能で使うLLM（`openai` または `ollama`） |
+| `OPENAI_API_KEY`、`OPENAI_MODEL` | OpenAIを使う場合のキーとモデル |
+| `OLLAMA_BASE_URL`、`OLLAMA_MODEL` | Ollamaを使う場合の接続先とモデル（キーは不要） |
+
+アプリはDockerのコンテナ内で動くため、PC側で起動したOllamaの接続先は `localhost` ではなく `http://host.docker.internal:11434/v1` にします。モデルは `ollama pull qwen3:4b-instruct` で取得します。
 
 3. 依存パッケージの導入とデータベースの準備
 

@@ -3,8 +3,10 @@
 namespace App\Services\Resident;
 
 use App\Models\Resident;
+use App\Models\ResidentImage;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -114,10 +116,19 @@ class ResidentService
      */
     public function delete(Resident $resident): void
     {
-        if ($resident->image_path) {
-            Storage::disk('public')->delete($resident->image_path);
-        }
+        $imagePaths = $this->imagePaths(collect([$resident]));
         $resident->delete();
+        Storage::disk('public')->delete($imagePaths);
+    }
+
+    /**
+     * 本人によるアカウント削除。住民データはDBの設定（cascade）でアカウントと一緒に消える
+     */
+    public function deleteAccount(User $user): void
+    {
+        $imagePaths = $this->imagePaths(Resident::where('user_id', $user->id)->get());
+        $user->delete();
+        Storage::disk('public')->delete($imagePaths);
     }
 
     /**
@@ -127,6 +138,7 @@ class ResidentService
     public function deleteMany(array $residentIds, int $houseId): int
     {
         $residents = Resident::where('house_id', $houseId)->whereIn('id', $residentIds)->get();
+        $imagePaths = $this->imagePaths($residents);
 
         //transaction()：途中で失敗したら全員分の削除を取り消す
         DB::transaction(function () use ($residents) {
@@ -136,9 +148,20 @@ class ResidentService
         });
 
         //画像ファイルは取り消しができないため、DBの削除が確定してから消す
-        Storage::disk('public')->delete($residents->pluck('image_path')->filter()->all());
+        Storage::disk('public')->delete($imagePaths);
 
         return $residents->count();
+    }
+
+    /**
+     * アイコンと追加写真の保存先の一覧。DBのデータを消すと分からなくなるため、削除の前に呼び出して控えておく
+     */
+    private function imagePaths(Collection $residents): array
+    {
+        return $residents->pluck('image_path')
+            ->concat(ResidentImage::whereIn('resident_id', $residents->pluck('id'))->pluck('image_path'))
+            ->filter()
+            ->all();
     }
 
     /**

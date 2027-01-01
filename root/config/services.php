@@ -41,8 +41,4 @@ return [
         'group_id'             => env('LINE_GROUP_ID'),
     ],
 
-    'openai' => [
-    'api_key' => env('OPENAI_API_KEY'),
-],
-
 ];

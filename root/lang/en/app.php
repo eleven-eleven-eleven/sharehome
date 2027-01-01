@@ -24,6 +24,29 @@ return [
         'rules_ask' => 'Ask the LLM',
     ],
 
+    //アカウント設定（ログイン用の情報）
+    'account' => [
+        'title' => 'Account settings',
+        'info_title' => 'Login information',
+        'info_description' => 'Change your account name and email address. The name shown in the resident list is changed from your resident profile.',
+        'name' => 'Account name',
+        'email' => 'Email address',
+        'save' => 'Save',
+        'info_saved' => 'Login information updated.',
+        'password_title' => 'Change password',
+        'password_description' => 'Use at least 8 characters, different from your other services.',
+        'current_password' => 'Current password',
+        'password' => 'New password',
+        'password_confirmation' => 'Confirm new password',
+        'password_submit' => 'Change password',
+        'password_saved' => 'Password changed.',
+        'delete_title' => 'Delete account',
+        'delete_description' => 'Deletes your account and resident profile. This cannot be undone.',
+        'delete_open' => 'Proceed to deletion',
+        'delete_password' => 'Enter your current password to confirm',
+        'delete_submit' => 'Delete account',
+    ],
+
     'home' => [
         'forecast_title' => '📍 Tokyo Weather Forecast',
         'today' => 'Today',
@@ -115,7 +138,7 @@ return [
         ],
         'rules' => [
             'title' => 'Documents',
-            'description' => 'Register documents of this house, such as house terms or garbage sorting guides.',
+            'description' => 'Register documents of this house, such as house terms or garbage sorting guides. They are used to answer questions in the LLM Q&A.',
             'label_file' => 'File',
             'file_prompt' => 'Click or drag and drop a file',
             'list_title' => 'Registered documents',
