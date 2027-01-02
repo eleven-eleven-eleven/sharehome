@@ -15,7 +15,6 @@ class DatabaseSeeder extends Seeder
     public function run()
     {
         $this ->call([
-            JobSeeder::class,
             UserSeeder::class,
             HouseSeeder::class,
         ]);
