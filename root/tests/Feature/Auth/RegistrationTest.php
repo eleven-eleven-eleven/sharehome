@@ -70,7 +70,7 @@ class RegistrationTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'house_id' => $house->id]);
 
         $this->actingAs($admin)->withSession(['selected_house_id' => $house->id])
-            ->post('/admin/invite-code')->assertRedirect(route('admin.residents.index'));
+            ->post('/admin/invite-code')->assertRedirect(route('admin.invite_code.index'));
         $this->assertNotSame($old, $house->fresh()->invite_code);
 
         $this->post('/logout');
@@ -86,14 +86,14 @@ class RegistrationTest extends TestCase
         $expiresAt = now()->addDays(7);
         $this->assertTrue($house->fresh()->invite_code_expires_at->equalTo($expiresAt));
 
-        $this->actingAs($admin)->withSession($session)->get('/admin/residents')->assertOk()
+        $this->actingAs($admin)->withSession($session)->get('/admin/invite-code')->assertOk()
             ->assertSee(__('app.admin.invite.expires_at', ['date' => $expiresAt->format('Y/m/d H:i')]));
 
         //期限の直前までは有効、過ぎたら登録できない
         $this->travelTo($expiresAt->copy()->subSecond());
         $this->assertFalse($house->fresh()->inviteCodeExpired());
         $this->travelTo($expiresAt->copy()->addSecond());
-        $this->withSession($session)->get('/admin/residents')->assertOk()->assertSee(__('app.admin.invite.expired'));
+        $this->withSession($session)->get('/admin/invite-code')->assertOk()->assertSee(__('app.admin.invite.expired'));
         $this->post('/logout');
         $this->register($house->invite_code)->assertSessionHasErrors(['invite_code' => __('app.invite.expired')]);
         $this->assertGuest();

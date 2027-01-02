@@ -20,4 +20,13 @@ class ProfileUpdateRequest extends FormRequest
             'email' => ['email', 'max:255', Rule::unique(User::class)->ignore($this->user()->id)],
         ];
     }
+
+    //エラーメッセージに表示する項目名
+    public function attributes(): array
+    {
+        return [
+            'name' => __('app.account.name'),
+            'email' => __('app.account.email'),
+        ];
+    }
 }

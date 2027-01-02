@@ -9,53 +9,15 @@
 
 @section('content')
 
-@if ($errors->any())
-    <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+@if ($errors->has('resident_ids'))
+    <div class="alert alert-danger" role="alert">{{ $errors->first('resident_ids') }}</div>
+@endif
+@if ($errors->room->any())
+    <div class="alert alert-danger" role="alert">{{ $errors->room->first() }}</div>
 @endif
 
-{{-- 招待コード --}}
-<div class="card-panel" style="margin:24px 0 16px;">
-    <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">{{ __('app.admin.invite.title') }}</div>
-    <div style="font-size:28px; font-weight:700; letter-spacing:.15em;">{{ $house->invite_code }}</div>
-    @if ($house->inviteCodeExpired())
-        <div style="font-size:14px; font-weight:600; color:#c62828;">{{ __('app.admin.invite.expired') }}</div>
-    @else
-        <div style="font-size:14px;">{{ __('app.admin.invite.expires_at', ['date' => $house->invite_code_expires_at->format('Y/m/d H:i')]) }}</div>
-    @endif
-    <div style="font-size:12px; color:var(--text-muted); margin:4px 0 12px;">{{ __('app.admin.invite.description') }}</div>
-    <div style="display:flex; flex-wrap:wrap; gap:8px;">
-        <input type="text" id="invite-link" value="{{ route('register', ['code' => $house->invite_code]) }}" readonly aria-label="{{ __('app.admin.invite.link') }}" style="flex:1 1 240px; min-width:0;">
-        <button type="button" id="invite-copy" class="btn btn-brand" @disabled($house->inviteCodeExpired()) data-copied="{{ __('app.admin.invite.copied') }}">{{ __('app.admin.invite.copy') }}</button>
-        <form action="{{ route('admin.invite_code.reissue') }}" method="POST" onsubmit="return confirm(this.dataset.confirm)" data-confirm="{{ __('app.admin.invite.reissue_confirm') }}">
-            @csrf
-            <button type="submit" class="btn btn-brand-outline">{{ __('app.admin.invite.reissue') }}</button>
-        </form>
-    </div>
-</div>
-
-{{-- LINE通知の設定（ハウスごと）。トークンは秘密情報のため、保存済みでも画面には表示しない --}}
-<div class="card-panel" style="margin-bottom:16px;">
-    <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">{{ __('app.admin.line.title') }}</div>
-    <div style="font-size:14px; font-weight:600;">{{ __($house->hasLineSettings() ? 'app.admin.line.status_on' : 'app.admin.line.status_off') }}</div>
-    <div style="font-size:12px; color:var(--text-muted); margin:4px 0 12px;">{{ __('app.admin.line.description') }}</div>
-    <form action="{{ route('admin.line_settings.update') }}" method="POST" style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px;">
-        @csrf
-        @method('PATCH')
-        <div style="flex:1 1 240px; min-width:0;">
-            <label for="line_channel_access_token" style="font-size:13px;">{{ __('app.admin.line.label_token') }}</label>
-            <input type="password" id="line_channel_access_token" name="line_channel_access_token" maxlength="1000" autocomplete="new-password" style="width:100%;"
-                   placeholder="{{ $house->line_channel_access_token ? __('app.admin.line.token_saved') : '' }}">
-        </div>
-        <div style="flex:1 1 240px; min-width:0;">
-            <label for="line_group_id" style="font-size:13px;">{{ __('app.admin.line.label_group_id') }}</label>
-            <input type="text" id="line_group_id" name="line_group_id" value="{{ old('line_group_id', $house->line_group_id) }}" maxlength="100" autocomplete="off" style="width:100%;">
-        </div>
-        <button type="submit" class="btn btn-brand">{{ __('app.admin.line.submit') }}</button>
-    </form>
-</div>
-
 {{-- 住民総数カード（半分の幅）と、その右隣の一括削除ボタン --}}
-<div style="display:flex; align-items:center; gap:16px; margin-bottom:16px;">
+<div style="display:flex; align-items:center; gap:16px; margin:24px 0 16px;">
     <div class="card-panel" style="flex:0 0 50%; min-width:0;">
         <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">{{ __('app.residents.index.current_count') }}</div>
         <div style="font-size: 36px; font-weight: 600; color: var(--text); line-height: 1;">
@@ -73,6 +35,46 @@
         </button>
     </form>
 </div>
+
+{{-- 新規住民の作成。見出しを押すと開く（入力エラーで戻ってきたときは開いておく）
+     管理者が初期パスワードを決めて本人に伝えるため、パスワードは見える状態で入力する --}}
+<details class="card-panel new-resident" @if ($errors->hasAny(['name', 'email', 'password', 'room_number'])) open @endif>
+    <summary><span data-feather="user-plus"></span>{{ __('app.admin.new_resident.title') }}</summary>
+    <p class="rules-note">{{ __('app.admin.new_resident.description') }}</p>
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <ul style="margin:0; padding-left:1.2rem;">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+    <form action="{{ route('admin.residents.store') }}" method="POST" autocomplete="off">
+        @csrf
+        <div class="form-group">
+            <label for="resident-name">{{ __('app.admin.new_resident.label_name') }}</label>
+            <input type="text" id="resident-name" name="name" value="{{ old('name') }}" maxlength="255" required style="width:100%;">
+        </div>
+        <div class="form-group">
+            <label for="resident-email">{{ __('app.admin.new_resident.label_email') }}</label>
+            <input type="email" id="resident-email" name="email" value="{{ old('email') }}" maxlength="255" required style="width:100%;">
+        </div>
+        <div class="form-group">
+            <label for="resident-password">{{ __('app.admin.new_resident.label_password') }}</label>
+            <input type="text" id="resident-password" name="password" minlength="8" required spellcheck="false" autocapitalize="off" style="width:100%;">
+            <div class="rules-note">{{ __('app.admin.new_resident.password_note') }}</div>
+        </div>
+        <div class="form-group">
+            <label for="resident-room">{{ __('app.admin.new_resident.label_room') }}</label>
+            {{-- 一覧の部屋番号でエラーになったときの入力値は、ここには入れない --}}
+            <input type="number" id="resident-room" name="room_number" value="{{ $errors->any() ? old('room_number') : '' }}" min="1" max="9999" style="width:100%;">
+        </div>
+        <div class="rules-actions">
+            <button type="submit" class="btn btn-brand">{{ __('app.admin.new_resident.submit') }}</button>
+        </div>
+    </form>
+</details>
 
 <div class="card-panel" style="padding:0;">
 <table class="table table-hover" style="margin-bottom:0;">
@@ -118,12 +120,24 @@
         <td>
             @if($resident->image_path)
                 <img src="{{ asset('storage/' . $resident->image_path) }}" class="table-img-thumb">
+            @else
+                {{-- アイコン未登録の住民は、匿名ユーザーのマークを表示する --}}
+                <x-anonymous-icon class="table-img-thumb" />
             @endif
         </td>
         <td style="font-weight:600;">
             {{ $resident->name }}
         </td>
-        <td>{{ $resident->room_number }}</td>
+        <td>
+            {{-- 部屋番号は一覧の中で直接変更する（空にして保存すると未設定に戻る） --}}
+            <form action="{{ route('admin.residents.room.update', $resident) }}" method="POST" class="room-form" autocomplete="off">
+                @csrf
+                @method('PATCH')
+                <input type="number" name="room_number" value="{{ $resident->room_number }}" min="1" max="9999"
+                       aria-label="{{ __('app.admin.residents.room_of', ['name' => $resident->name]) }}">
+                <button type="submit" class="btn btn-sm btn-brand-outline">{{ __('app.admin.residents.room_save') }}</button>
+            </form>
+        </td>
         <td>{{ $resident->likes }}</td>
         <td>{{ $resident->cant_eat }}</td>
         <td>
@@ -143,14 +157,6 @@
 
 @section('script')
 <script>
-    //招待リンクをコピーする（navigator.clipboardはhttpsかlocalhostでしか使えないため、選択してコピーする方法を使う）
-    document.getElementById('invite-copy').addEventListener('click', function () {
-        document.getElementById('invite-link').select();
-        if (document.execCommand('copy')) {
-            this.textContent = this.dataset.copied;
-        }
-    });
-
     (function () {
         var form = document.getElementById('bulk-delete-form');
         var selectAll = document.getElementById('select-all-residents');

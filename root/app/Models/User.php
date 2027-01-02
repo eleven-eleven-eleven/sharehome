@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -23,6 +24,8 @@ class User extends Authenticatable
         'password',
         'role',
         'house_id',
+        'theme_color',
+        'locale',
     ];
 
     /**
@@ -57,10 +60,18 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    //指定したハウスを管理できるか
-    //house_idが空の管理者は全ハウス、入っている管理者（ワークスペース作成者）は自分のハウスだけを管理できる
-    public function canManageHouse(?int $houseId): bool
+    //管理できるハウスの絞り込み（管理ユーザーに対してだけ使う）
+    //house_idが空の管理者は全ハウス、入っている管理者（ワークスペース作成者）は所属するハウスと自分が作成したハウスを管理できる
+    public function manageableHouses(): Builder
     {
-        return $this->isAdmin() && ($this->house_id === null || $this->house_id === $houseId);
+        return House::query()->when($this->house_id !== null, fn ($q) => $q->where(
+            fn ($q2) => $q2->whereKey($this->house_id)->orWhere('owner_id', $this->id)
+        ));
+    }
+
+    //指定したハウスを管理できるか
+    public function canManageHouse(int $houseId): bool
+    {
+        return $this->isAdmin() && $this->manageableHouses()->whereKey($houseId)->exists();
     }
 }

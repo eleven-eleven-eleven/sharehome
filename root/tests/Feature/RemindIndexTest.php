@@ -32,16 +32,18 @@ class RemindIndexTest extends TestCase
 
     public function test_current_month_is_shown_without_search_and_create_button(): void
     {
-        $this->get('/user/reminds')->assertOk()
+        $response = $this->get('/user/reminds')->assertOk()
             ->assertDontSee('<h1 class="h2">', false)
             ->assertSee('2026年12月')
             ->assertSeeInOrder(['今月の連絡', '今月の台所'])
             ->assertDontSee('先月の連絡')
             ->assertDontSee('別ハウスの連絡')
             ->assertDontSee('name="keyword"', false)
-            ->assertDontSee('class="btn btn-brand"', false)
             ->assertSee('month=2026-11', false)
             ->assertDontSee('month=2027-01', false);
+
+        //緑のボタンは、表示中のリマインド2件の返信ボタンだけ（新規登録ボタンなどは置かない）
+        $this->assertSame(2, substr_count($response->getContent(), 'class="btn btn-brand"'));
     }
 
     public function test_history_can_be_viewed_by_month_and_category(): void

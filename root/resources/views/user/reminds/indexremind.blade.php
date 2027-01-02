@@ -47,6 +47,7 @@
                     </div>
                     <div class="remind-item-title">{{ $remind->title }}</div>
                     <div class="remind-item-comment">{{ $remind->comment }}</div>
+                    @include('user.reminds._replies')
                 </div>
             </div>
         @empty
@@ -54,4 +55,8 @@
         @endforelse
     </div>
 </div>
+@endsection
+
+@section('script')
+    @include('user.reminds._replies_script')
 @endsection

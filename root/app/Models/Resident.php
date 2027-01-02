@@ -20,7 +20,6 @@ class Resident extends Model
         'room_number',
         'image_path',
         'bio',
-        'moved_out_at',
         'user_id',
         'house_id',
     ];

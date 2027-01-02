@@ -1,48 +1,27 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Update Password') }}
-        </h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
-
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
+{{-- パスワードの変更（エラーは、ほかのフォームと混ざらないようupdatePasswordという名前で分けて受け取る） --}}
+<section class="card-panel">
+    <div class="rules-head">
+        <span class="rules-icon"><span data-feather="lock"></span></span>
+        <div>
+            <h2>{{ __('app.account.password_title') }}</h2>
+            <p>{{ __('app.account.password_description') }}</p>
+        </div>
+    </div>
+    @if (session('status') === 'password-updated')
+        <div class="alert alert-success" role="status">{{ __('app.account.password_saved') }}</div>
+    @endif
+    <form method="post" action="{{ route('password.update') }}">
         @csrf
         @method('put')
-
-        <div>
-            <x-input-label for="current_password" :value="__('Current Password')" />
-            <x-text-input id="current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
-        </div>
-
-        <div>
-            <x-input-label for="password" :value="__('New Password')" />
-            <x-text-input id="password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
-        </div>
-
-        <div>
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-            @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
-            @endif
+        @foreach (['current_password' => 'current-password', 'password' => 'new-password', 'password_confirmation' => 'new-password'] as $field => $autocomplete)
+            <div class="account-field">
+                <label for="{{ $field }}">{{ __('app.account.'.$field) }}</label>
+                <input type="password" id="{{ $field }}" name="{{ $field }}" required autocomplete="{{ $autocomplete }}">
+                @error($field, 'updatePassword')<p class="account-error">{{ $message }}</p>@enderror
+            </div>
+        @endforeach
+        <div class="rules-actions">
+            <button type="submit" class="btn btn-brand">{{ __('app.account.password_submit') }}</button>
         </div>
     </form>
 </section>

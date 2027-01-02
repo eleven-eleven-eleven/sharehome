@@ -4,3 +4,12 @@
 answer.md
 packages-before.txt
 docker-compose.yml.bak
+
+# パスワードなどを含む環境設定（ひな形は .env.example）
+/.env
+
+# Claude Codeの個人用設定（APIキーなどが入ることがある）
+/.claude/settings.local.json
+
+# 本番用の環境設定（ひな形は .env.production.example）
+/.env.production

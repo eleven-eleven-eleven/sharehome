@@ -3,15 +3,18 @@
 namespace App\Services\Resident;
 
 use App\Models\Resident;
+use App\Models\ResidentImage;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 class ResidentService
 {
     /**
-     * 現住民（退去日が空の住民）の一覧取得（階数フィルタ・ハウス絞り込み）
+     * 住民の一覧取得（階数フィルタ・ハウス絞り込み）
      * $floor: 部屋番号の百の位（3桁目）で判断する階数。例）106→1階、205→2階
      * $houseId: nullの場合は該当なし（house_id IS NULLの行のみ）になる想定で、常に絞り込みを適用する
      */
@@ -20,42 +23,70 @@ class ResidentService
         return Resident::query()
             ->with('user')
             ->where('house_id', $houseId)
-            ->whereNull('moved_out_at')
-            //moved_out_at IS NULL
             //when()：条件付きでクエリ組み立て処理を実行するか決める分岐
             ->when($floor !== null, fn ($q) => $q->whereBetween('room_number', [$floor * 100, $floor * 100 + 99]))
             ->get();
     }
 
     /**
-     * 現住民の部屋番号から、存在する階数の一覧を取得する（絞り込みUI用）
+     * 住民の部屋番号から、存在する階数の一覧を取得する（絞り込みUI用）
      */
     public function getFloors(?int $houseId = null)
     {
         return Resident::where('house_id', $houseId)
-            ->whereNull('moved_out_at')
             ->whereNotNull('room_number')
             ->get()
             ->map(fn ($resident) => intdiv($resident->room_number, 100))
+            //100未満の部屋番号からは階数が分からないため、選択肢に含めない
+            ->filter()
             ->unique()
             ->sort()
             ->values();
     }
 
     /**
+     * 住民のログインアカウントとプロフィールを同時に作成する（招待コードでの登録と、管理者による作成で共通）
+     * $data: name / email / password / room_number（任意。管理者による作成のときだけ渡す）
+     */
+    public function register(array $data, int $houseId): User
+    {
+        //transaction()：片方だけ作成された状態にならないようにする
+        return DB::transaction(function () use ($data, $houseId) {
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+                'house_id' => $houseId,
+            ]);
+            $this->createForUser($user, $data['room_number'] ?? null);
+
+            return $user;
+        });
+    }
+
+    /**
      * アカウント登録直後の、名前だけが入ったプロフィールを作成する（残りは本人が編集画面で入力する）
      */
-    public function createForUser(User $user): Resident
+    public function createForUser(User $user, ?int $roomNumber = null): Resident
     {
         return Resident::create([
             'user_id' => $user->id,
             'house_id' => $user->house_id,
             'name' => $user->name,
+            'room_number' => $roomNumber,
             'likes' => '',
             'cant_eat' => '',
             'bio' => '',
             'image_path' => '',
         ]);
+    }
+
+    /**
+     * 管理者による部屋番号の変更（nullを渡すと未設定に戻る）
+     */
+    public function updateRoomNumber(Resident $resident, ?int $roomNumber): void
+    {
+        $resident->update(['room_number' => $roomNumber]);
     }
 
     /**
@@ -114,10 +145,19 @@ class ResidentService
      */
     public function delete(Resident $resident): void
     {
-        if ($resident->image_path) {
-            Storage::disk('public')->delete($resident->image_path);
-        }
+        $imagePaths = $this->imagePaths(collect([$resident]));
         $resident->delete();
+        Storage::disk('public')->delete($imagePaths);
+    }
+
+    /**
+     * 本人によるアカウント削除。住民データはDBの設定（cascade）でアカウントと一緒に消える
+     */
+    public function deleteAccount(User $user): void
+    {
+        $imagePaths = $this->imagePaths(Resident::where('user_id', $user->id)->get());
+        $user->delete();
+        Storage::disk('public')->delete($imagePaths);
     }
 
     /**
@@ -127,6 +167,7 @@ class ResidentService
     public function deleteMany(array $residentIds, int $houseId): int
     {
         $residents = Resident::where('house_id', $houseId)->whereIn('id', $residentIds)->get();
+        $imagePaths = $this->imagePaths($residents);
 
         //transaction()：途中で失敗したら全員分の削除を取り消す
         DB::transaction(function () use ($residents) {
@@ -136,9 +177,20 @@ class ResidentService
         });
 
         //画像ファイルは取り消しができないため、DBの削除が確定してから消す
-        Storage::disk('public')->delete($residents->pluck('image_path')->filter()->all());
+        Storage::disk('public')->delete($imagePaths);
 
         return $residents->count();
+    }
+
+    /**
+     * アイコンと追加写真の保存先の一覧。DBのデータを消すと分からなくなるため、削除の前に呼び出して控えておく
+     */
+    private function imagePaths(Collection $residents): array
+    {
+        return $residents->pluck('image_path')
+            ->concat(ResidentImage::whereIn('resident_id', $residents->pluck('id'))->pluck('image_path'))
+            ->filter()
+            ->all();
     }
 
     /**

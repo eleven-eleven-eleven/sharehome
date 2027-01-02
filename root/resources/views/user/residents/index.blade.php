@@ -19,7 +19,6 @@
 </div>
 @endif
 
-{{-- ユーザー画面では現住民のみを表示する --}}
 <div class="card-panel" style="padding:0;">
 <table class="table table-hover" style="margin-bottom:0;">
     <tr>

@@ -19,6 +19,23 @@ services:
       - "TZ=Asia/Tokyo"
     working_dir: /var/www/root
     restart: unless-stopped
+  # キューに入ったLINE通知を送るワーカー（コードを変更したときは docker compose restart queue で読み込み直す）
+  queue:
+    container_name: "${NAME_PREFIX}-queue"
+    user: "1000:1000"
+    build:
+      context: "./docker/php"
+    command: php artisan queue:work --sleep=3 --max-time=3600
+    init: true
+    stop_signal: SIGTERM # ApacheのイメージはSIGWINCHで止まる設定のため、上書きする
+    volumes:
+      - "./root:/var/www/root"
+    environment:
+      - "TZ=Asia/Tokyo"
+    working_dir: /var/www/root
+    depends_on:
+      - db
+    restart: unless-stopped
   db:
     platform: linux/x86_64 # M1チップ対応
     container_name: "${NAME_PREFIX}-mysql"

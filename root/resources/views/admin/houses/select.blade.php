@@ -9,7 +9,8 @@
     <link href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}" rel="stylesheet">
     @php
         $themeColors = config('theme.colors');
-        $currentThemeKey = session('theme_color', config('theme.default'));
+        //アカウントに保存した色を優先する（ログアウトしても残る）。未保存ならセッション、初期値の順に使う
+        $currentThemeKey = auth()->user()?->theme_color ?? session('theme_color', config('theme.default'));
         $currentTheme = $themeColors[$currentThemeKey] ?? $themeColors[config('theme.default')];
     @endphp
     <style>
@@ -72,8 +73,11 @@
             </form>
             </div>
             @empty
-            <div class="card-panel" style="color:var(--text-muted);">No houses found.</div>
+            <div class="card-panel" style="color:var(--text-muted);">{{ __('app.admin.houses.empty') }}</div>
             @endforelse
+
+            {{-- 1人の管理者が、複数のワークスペースを作れる --}}
+            <a href="{{ route('workspace.create') }}" class="btn btn-brand-outline" style="display:block;">{{ __('app.workspace.new') }}</a>
         </div>
     </div>
     <script>

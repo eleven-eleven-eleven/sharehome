@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ParsesMonth;
+use App\Http\Requests\ReactScheduleRequest;
 use App\Http\Requests\StoreScheduleRequest;
 use App\Models\Schedule;
 use App\Services\Schedule\ScheduleService;
@@ -41,6 +42,26 @@ class ScheduleController extends Controller
         return redirect()
             ->route('user.schedules.index', ['month' => $schedule->date->format('Y-m')])
             ->with('messages.success', __('app.schedules.created'));
+    }
+
+    //リアクションを付ける・切り替える・外す（画面のJSからはJSONで、JSなしの場合は通常のフォーム送信で呼ばれる）
+    public function react(ReactScheduleRequest $request, Schedule $schedule)
+    {
+        //自分が所属するハウスの予定でなければ処理を中断する
+        if ($schedule->house_id !== $request->user()->house_id) {
+            abort(403);
+        }
+
+        $this->scheduleService->toggleReaction($schedule, $request->user(), $request->validated('reaction'));
+
+        if (! $request->expectsJson()) {
+            return redirect()->route('user.schedules.index', ['month' => $schedule->date->format('Y-m')]);
+        }
+
+        //更新後のボタン一式をHTMLで返し、画面側でそのまま差し替える
+        $schedule->load('reactions.user.resident');
+
+        return response()->json(['html' => view('user.schedules._reactions', compact('schedule'))->render()]);
     }
 
     //予定を削除する（登録した本人のみ）

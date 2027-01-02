@@ -192,6 +192,19 @@ label,
   object-fit: cover;
 }
 
+/* 住民管理：一覧の中の部屋番号の入力欄 */
+.room-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.room-form input[type="number"] {
+  width: 84px;
+  padding: 4px 8px;
+}
+
 .table-img-placeholder {
   width: 48px;
   height: 48px;
@@ -620,6 +633,135 @@ summary::-webkit-details-marker {
   font-weight: 600;
 }
 
+/* リアクションボタン（自分が付けたものはテーマカラーで囲む） */
+.schedule-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.schedule-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.schedule-reaction:hover,
+.schedule-reaction.active {
+  border-color: var(--brand);
+  background: var(--brand-light);
+}
+
+.schedule-reaction.active {
+  color: var(--brand-dark);
+}
+
+.schedule-reaction-count {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* リアクションした人のアイコンと名前（ボタンにマウスを乗せたときだけ、上に重ねて表示する） */
+.schedule-reactors {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.schedule-reaction:hover .schedule-reactors,
+.schedule-reaction:focus-visible .schedule-reactors {
+  display: flex;
+}
+
+/* カレンダーの予定も同じ枠で、登録した人を表示する */
+.schedule-item-wrap {
+  position: relative;
+}
+
+.schedule-item:hover + .schedule-reactors,
+.schedule-item:focus-visible + .schedule-reactors {
+  display: flex;
+}
+
+.schedule-item-wrap .schedule-reactors {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* 木〜土曜日の列では右端に合わせ、カレンダーの外にはみ出さないようにする */
+.schedule-calendar td:nth-child(n+5) .schedule-reactors {
+  right: 0;
+  left: auto;
+}
+
+/* 1行目は上にはみ出すため、予定の下側に表示する */
+.schedule-calendar tbody tr:first-child .schedule-reactors {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+/* スマホ幅ではボタンではなく行の左端に合わせ、画面の右にはみ出さないようにする */
+.schedule-reactions {
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .schedule-reaction {
+    position: relative;
+  }
+}
+
+.schedule-reactor {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.schedule-reactor-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--brand-light);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.schedule-reactor-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /*
  * Home（新着リマインド・天気予報を中央に広めに表示）
  */
@@ -793,6 +935,64 @@ summary::-webkit-details-marker {
   box-shadow: 0 0 0 3px rgba(46, 125, 50, .25);
 }
 
+/* カテゴリのボタンの右端に、削除ボタン（×）を重ねる */
+.choice-pill-item {
+  position: relative;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.choice-pill-item:has(.choice-pill-delete) .choice-pill span {
+  padding-right: 34px;
+}
+
+.choice-pill-delete {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.choice-pill-delete:hover {
+  background: rgba(0, 0, 0, .1);
+}
+
+.choice-pill:has(input:checked) + .choice-pill-delete {
+  color: #fff;
+}
+
+.category-add {
+  display: flex;
+  gap: 8px;
+  max-width: 340px;
+  margin-top: 12px;
+}
+
+.category-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.category-add .btn {
+  flex-shrink: 0;
+}
+
+.category-error {
+  margin-top: 6px;
+  color: #c62828;
+  font-size: .85rem;
+}
+
 .remind-line-notify {
   display: flex;
   align-items: center;
@@ -951,6 +1151,61 @@ summary::-webkit-details-marker {
   white-space: pre-line;
 }
 
+/* リマインドへの匿名の返信 */
+.remind-replies {
+  margin-top: 8px;
+}
+
+.remind-replies summary {
+  display: inline-block;
+  color: var(--brand-dark);
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.remind-replies summary::-webkit-details-marker {
+  display: none;
+}
+
+.remind-replies summary:hover {
+  text-decoration: underline;
+}
+
+.remind-reply {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.remind-reply-meta {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.remind-reply-body {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.remind-reply-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.remind-reply-form textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.remind-reply-form .btn {
+  flex-shrink: 0;
+}
+
 .remind-empty {
   padding: 32px 0;
   color: var(--text-muted);
@@ -1026,7 +1281,57 @@ summary::-webkit-details-marker {
   font-size: .9rem;
 }
 
-.profile-edit-icon:focus-within .profile-edit-icon-button {
+.profile-edit-icon-button[hidden] {
+  display: none;
+}
+
+#icon-adjust {
+  margin-top: 8px;
+}
+
+/* アイコンの切り抜き画面。丸い枠の外側は薄く表示する */
+.crop-stage {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg);
+  cursor: move;
+  touch-action: none; /* スマホで、画面のスクロールではなく画像の移動にする */
+}
+
+.crop-stage img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+
+.crop-stage::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 200px rgba(0, 0, 0, .5);
+  content: "";
+  pointer-events: none;
+}
+
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+}
+
+.crop-zoom input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--brand);
+}
+
+.profile-edit-icon:focus-within label.profile-edit-icon-button {
   box-shadow: 0 0 0 3px rgba(46, 125, 50, .25);
 }
 
@@ -1049,10 +1354,33 @@ summary::-webkit-details-marker {
   align-items: center;
   gap: 10px;
   margin-top: auto;
-  margin-bottom: 32px;
   padding: 14px 20px;
   border-top: 1px solid var(--border);
   color: var(--text);
+}
+
+.sidebar-account {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 10px 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sidebar-account .feather {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-account:hover,
+.sidebar-account.active {
+  background: var(--brand-light);
+  color: var(--brand-dark);
+  text-decoration: none;
 }
 
 /* 管理画面の左カード下部（ワークスペース選択に戻るボタン） */
@@ -1106,6 +1434,31 @@ summary::-webkit-details-marker {
 /*
  * 管理画面のRules（回答のしかた・資料の登録）
  */
+
+/* 管理画面のResidents：新規住民の作成（見出しのクリックで開閉） */
+.new-resident {
+  max-width: 640px;
+  margin-bottom: 16px;
+  padding: 16px 24px;
+}
+
+.new-resident summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-dark);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.new-resident summary::-webkit-details-marker {
+  display: none;
+}
+
+.new-resident[open] summary {
+  margin-bottom: 8px;
+}
 
 .rules-page {
   display: grid;
@@ -1265,4 +1618,101 @@ summary::-webkit-details-marker {
 .rules-delete:focus-visible {
   background: #fdecea;
   color: #c62828;
+}
+
+/* ハウスルールのLLM質問画面 */
+.qa-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.qa-example {
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.qa-example:hover,
+.qa-example:focus-visible {
+  border-color: var(--brand);
+  background: var(--brand-light);
+  color: var(--brand-dark);
+}
+
+.qa-question {
+  width: fit-content;
+  max-width: 85%;
+  margin: 0 0 20px auto;
+  padding: 10px 16px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--brand-light);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qa-answer {
+  display: flex;
+  gap: 14px;
+}
+
+.qa-answer-body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.qa-answer-text {
+  margin-bottom: 10px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.qa-loading {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* アカウント設定 */
+.account-field + .account-field {
+  margin-top: 16px;
+}
+
+.account-field label {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.account-field input {
+  display: block;
+  width: 100%;
+}
+
+.account-error {
+  margin: 6px 0 0;
+  color: #c62828;
+  font-size: 13px;
+}
+
+.account-danger-icon {
+  background: #fdecea;
+  color: #c62828;
+}
+
+.account-delete summary {
+  width: fit-content;
+  color: #c62828;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-delete form {
+  margin-top: 16px;
 }

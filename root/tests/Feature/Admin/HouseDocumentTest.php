@@ -100,7 +100,6 @@ class HouseDocumentTest extends TestCase
 
     public function test_answer_instructions_are_saved_and_given_to_the_llm(): void
     {
-        config(['services.openai.api_key' => 'dummy']);
         $prompt = fn (House $house) => app(HouseRuleAIService::class)->systemPrompt($house->id);
         $this->assertStringNotContainsString('【回答のしかた】', $prompt($this->house));
 

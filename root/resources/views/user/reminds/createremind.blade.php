@@ -23,15 +23,7 @@
         {{-- カテゴリはボタン型のラジオボタンで選ぶ --}}
         <fieldset class="remind-field">
             <legend>{{ __('app.reminds.create.label_category') }}</legend>
-            <div class="choice-pills">
-                @foreach (['Kitchen', 'Shower Room', 'Work Space', 'Trash', 'The other'] as $category)
-                    <label class="choice-pill">
-                        {{-- old('')はバリデーションエラー時に選択肢を保持するため --}}
-                        <input type="radio" name="category" value="{{ $category }}" required @checked(old('category') === $category)>
-                        <span>{{ $category }}</span>
-                    </label>
-                @endforeach
-            </div>
+            @include('user.reminds._category_picker')
         </fieldset>
 
         <div class="remind-field">

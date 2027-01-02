@@ -3,6 +3,8 @@
 namespace App\Services\Schedule;
 
 use App\Models\Schedule;
+use App\Models\ScheduleReaction;
+use App\Models\User;
 use App\Services\Holiday\JapaneseHolidayService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -21,7 +23,7 @@ class ScheduleService
     public function getMonthly(Carbon $month, ?int $houseId): Collection
     {
         return Schedule::query()
-            ->with('user')
+            ->with(['user.resident', 'reactions.user.resident'])
             ->where('house_id', $houseId)
             ->whereBetween('date', [
                 $month->copy()->startOfMonth()->toDateString(),
@@ -59,6 +61,20 @@ class ScheduleService
     public function create(array $data): Schedule
     {
         return Schedule::create($data);
+    }
+
+    /**
+     * リアクションを付ける（1人1つまで）
+     * 別の種類をすでに付けていれば切り替え、同じ種類なら外す
+     */
+    public function toggleReaction(Schedule $schedule, User $user, string $reaction): void
+    {
+        $key = ['schedule_id' => $schedule->id, 'user_id' => $user->id];
+
+        //deleteは削除した件数を返すため、0件なら「同じ種類は付けていなかった」とわかる
+        if (ScheduleReaction::where([...$key, 'reaction' => $reaction])->delete() === 0) {
+            ScheduleReaction::updateOrCreate($key, ['reaction' => $reaction]);
+        }
     }
 
     public function delete(Schedule $schedule): void

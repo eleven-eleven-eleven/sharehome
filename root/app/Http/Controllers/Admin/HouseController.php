@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\DestroyHouseRequest;
 use App\Http\Requests\Admin\UpdateHouseRequest;
 use App\Http\Requests\Admin\UpdateLineSettingsRequest;
 use App\Models\House;
+use App\Models\User;
 use App\Services\Workspace\WorkspaceService;
 use Illuminate\Support\Facades\Auth;
 
@@ -21,8 +22,7 @@ class HouseController extends Controller
     public function select()
     {
         //管理できるハウスだけを表示する
-        $houses = House::orderBy('id')->get()
-            ->filter(fn ($house) => auth()->user()->canManageHouse($house->id));
+        $houses = auth()->user()->manageableHouses()->orderBy('id')->get();
         return view('admin.houses.select', compact('houses'));
     }
 
@@ -47,10 +47,10 @@ class HouseController extends Controller
     //ハウスを、所属するアカウントや登録データごと削除する
     public function destroy(DestroyHouseRequest $request, House $house)
     {
-        //ワークスペース作成者は自分のアカウントも一緒に削除されるため、ログイン画面へ戻す
-        $deletesOwnAccount = $request->user()->house_id === $house->id;
-
         $this->workspaceService->delete($house);
+
+        //管理するハウスがなくなったワークスペース作成者は、アカウントも一緒に削除されるため、ログイン画面へ戻す
+        $deletesOwnAccount = ! User::whereKey($request->user()->id)->exists();
 
         $message = __('app.admin.houses.deleted', ['name' => $house->name]);
 
@@ -69,13 +69,25 @@ class HouseController extends Controller
         return redirect()->route('admin.houses.select')->with('messages.success', $message);
     }
 
+    //招待コードの画面をかえす
+    public function inviteCode()
+    {
+        return view('admin.invite_code.index', ['house' => House::findOrFail(session('selected_house_id'))]);
+    }
+
     //選択中のハウスの招待コードを再発行する
     public function reissueInviteCode()
     {
         $this->workspaceService->reissueInviteCode(House::findOrFail(session('selected_house_id')));
 
-        return redirect()->route('admin.residents.index')
+        return redirect()->route('admin.invite_code.index')
             ->with('messages.success', __('app.admin.invite.reissued'));
+    }
+
+    //LINE通知の設定画面をかえす
+    public function lineSettings()
+    {
+        return view('admin.line_settings.index', ['house' => House::findOrFail(session('selected_house_id'))]);
     }
 
     //選択中のハウスのLINE通知設定を保存する
@@ -88,7 +100,7 @@ class HouseController extends Controller
             $request->validated('line_group_id')
         );
 
-        return redirect()->route('admin.residents.index')
+        return redirect()->route('admin.line_settings.index')
             ->with('messages.success', __($house->hasLineSettings() ? 'app.admin.line.saved' : 'app.admin.line.cleared'));
     }
 }

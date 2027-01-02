@@ -11,8 +11,6 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -58,19 +56,8 @@ class RegisteredUserController extends Controller
             'invite_code' => __('app.invite.label'),
         ]);
 
-        //アカウントと住民データを同時に作成する（片方だけ作成された状態にならないようにする）
-        $user = DB::transaction(function () use ($request, $house) {
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                //招待コードを発行したハウスに所属させる
-                'house_id' => $house->id,
-            ]);
-            $this->residentService->createForUser($user);
-
-            return $user;
-        });
+        //招待コードを発行したハウスの住民として、アカウントとプロフィールを作成する
+        $user = $this->residentService->register($request->only('name', 'email', 'password'), $house->id);
 
         event(new Registered($user));
 

@@ -16,16 +16,11 @@
     @endif
     <form action="{{ route('user.house_rules.store') }}" method="POST">
         @csrf
-        <div class="form-group">
-            <label for="rule-category">{{ __('app.house_rules.label_category') }}</label>
-            {{-- datalist：既存のカテゴリから選ぶことも、新しいカテゴリを入力することもできる --}}
-            <input type="text" id="rule-category" name="category" list="rule-categories" value="{{ old('category') }}" maxlength="50" required autocomplete="off" style="width:100%;">
-            <datalist id="rule-categories">
-                @foreach ($rulesByCategory->keys() as $category)
-                    <option value="{{ $category }}"></option>
-                @endforeach
-            </datalist>
-        </div>
+        {{-- カテゴリはリマインドと共用する --}}
+        <fieldset class="remind-field">
+            <legend>{{ __('app.house_rules.label_category') }}</legend>
+            @include('user.reminds._category_picker')
+        </fieldset>
         <div class="form-group">
             <label for="rule-content">{{ __('app.house_rules.label_content') }}</label>
             <input type="text" id="rule-content" name="content" value="{{ old('content') }}" maxlength="500" required style="width:100%;">

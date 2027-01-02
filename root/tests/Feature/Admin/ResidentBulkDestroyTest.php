@@ -50,21 +50,34 @@ class ResidentBulkDestroyTest extends TestCase
             ->assertDontSee('name="keyword"', false)
             ->assertDontSee('<h1 class="h2">', false)
             ->assertDontSee('href="'.route('admin.reminds.index').'"', false)
-            ->assertSeeInOrder(['class="sidebar-bottom"', 'href="'.route('admin.houses.select').'"', 'ワークスペース選択に戻る'], false)
+            ->assertSeeInOrder(['class="sidebar-bottom"', 'href="'.route('admin.houses.select').'"', 'ホーム選択に戻る'], false)
             ->assertSee('name="resident_ids[]" value="'.$resident->id.'"', false);
     }
 
-    public function test_index_shows_only_current_residents_without_filter(): void
+    public function test_index_shows_anonymous_icon_only_for_residents_without_icon(): void
     {
-        $this->resident('現住民さん', $this->house);
-        $this->resident('退去者さん', $this->house, ['moved_out_at' => '2026-01-01']);
+        $this->resident('アイコンなし', $this->house);
+        $this->resident('アイコンあり', $this->house, ['image_path' => 'residents/a.jpg']);
+
+        $html = $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->withSession(['selected_house_id' => $this->house->id])
+            ->get('/admin/residents')
+            ->assertOk()
+            ->assertSeeInOrder(['aria-label="アイコン未登録"', 'アイコンなし', 'storage/residents/a.jpg', 'アイコンあり'], false)
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, 'aria-label="アイコン未登録"'));
+    }
+
+    public function test_index_has_no_status_filter(): void
+    {
+        $this->resident('住民さん', $this->house);
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->withSession(['selected_house_id' => $this->house->id])
             ->get('/admin/residents?filter=former')
             ->assertOk()
-            ->assertSee('現住民さん')
-            ->assertDontSee('退去者さん')
+            ->assertSee('住民さん')
             ->assertDontSee('filter=', false)
             ->assertDontSee('name="filter"', false);
     }
@@ -136,5 +149,18 @@ class ResidentBulkDestroyTest extends TestCase
         $this->bulkDelete([$resident->id], 'user');
 
         $this->assertModelExists($resident);
+    }
+
+    public function test_bulk_delete_removes_icon_and_photo_files(): void
+    {
+        $resident = $this->resident('A', $this->house, ['image_path' => 'residents/a.jpg']);
+        $resident->images()->create(['image_path' => 'resident_photos/a.jpg']);
+        Storage::disk('public')->put('residents/a.jpg', 'x');
+        Storage::disk('public')->put('resident_photos/a.jpg', 'x');
+
+        $this->bulkDelete([$resident->id]);
+
+        $this->assertModelMissing($resident);
+        Storage::disk('public')->assertMissing(['residents/a.jpg', 'resident_photos/a.jpg']);
     }
 }

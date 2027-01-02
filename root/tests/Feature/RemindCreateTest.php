@@ -53,4 +53,46 @@ class RemindCreateTest extends TestCase
             $this->get('/user/reminds/create')->getContent()
         );
     }
+
+    public function test_category_can_be_added_and_used(): void
+    {
+        $html = $this->actingAs($this->user)->postJson('/user/remind_categories', ['name' => '騒音'])->assertCreated()->json('html');
+        $this->assertStringContainsString('value="騒音"', $html);
+
+        //同じ名前・空・長すぎる名前は追加できない
+        foreach (['騒音', '', str_repeat('あ', 51)] as $name) {
+            $this->postJson('/user/remind_categories', ['name' => $name])->assertJsonValidationErrors('name');
+        }
+
+        $this->get('/user/reminds/create')->assertSeeInOrder(['value="Kitchen"', 'value="The other"', 'value="騒音"'], false);
+        $this->post('/user/reminds', ['title' => 'A', 'category' => '騒音', 'comment' => '-'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('reminds', ['category' => '騒音']);
+    }
+
+    public function test_deleted_category_can_not_be_used_but_reminds_are_kept(): void
+    {
+        $this->actingAs($this->user)->post('/user/reminds', ['title' => 'A', 'category' => 'Trash', 'comment' => '-'])->assertSessionHasNoErrors();
+
+        $category = $this->user->house->remindCategories()->where('name', 'Trash')->first();
+        $this->deleteJson("/user/remind_categories/{$category->id}")->assertNoContent();
+
+        $this->get('/user/reminds/create')->assertDontSee('value="Trash"', false);
+        $this->post('/user/reminds', ['title' => 'B', 'category' => 'Trash', 'comment' => '-'])->assertSessionHasErrors('category');
+        $this->assertDatabaseHas('reminds', ['title' => 'A', 'category' => 'Trash']);
+    }
+
+    public function test_categories_are_separated_by_house(): void
+    {
+        $other = House::create(['name' => '別ハウス']);
+        $category = $other->remindCategories()->create(['name' => '別ハウス用']);
+
+        $this->actingAs($this->user)->get('/user/reminds/create')->assertDontSee('別ハウス用');
+        $this->deleteJson("/user/remind_categories/{$category->id}")->assertForbidden();
+        $this->postJson('/user/remind_categories', ['name' => '別ハウス用'])->assertCreated();
+
+        //ハウスに所属していないユーザーは、用意済みのカテゴリを選べるだけで変更はできない
+        $this->actingAs(User::factory()->create(['house_id' => null]))->get('/user/reminds/create')
+            ->assertOk()->assertSee('value="Trash"', false)->assertDontSee('id="category-add"', false);
+        $this->postJson('/user/remind_categories', ['name' => 'X'])->assertForbidden();
+    }
 }

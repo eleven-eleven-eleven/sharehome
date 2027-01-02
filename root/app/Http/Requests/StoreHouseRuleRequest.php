@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Remind\RemindCategoryService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 //ハウスルール登録時のバリデーションをまとめたFormRequestクラス
 class StoreHouseRuleRequest extends FormRequest
@@ -15,8 +17,11 @@ class StoreHouseRuleRequest extends FormRequest
 
     public function rules(): array
     {
+        //選べるのは、自分のハウスに登録されているカテゴリだけ（リマインドと共用）
+        $categories = app(RemindCategoryService::class)->getSelectable($this->user()->house_id)->pluck('name');
+
         return [
-            'category' => 'required|string|max:50',
+            'category' => ['required', 'string', Rule::in($categories)],
             'content'  => 'required|string|max:500',
         ];
     }

@@ -63,6 +63,7 @@
                     @endif
                     <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">{{ $remind->category }}・{{ $remind->remind_date }}</div>
                     <div style="font-size:14px; color:var(--text);">{{ $remind->comment }}</div>
+                    @include('user.reminds._replies')
                 </div>
                 <div class="modal-footer" style="border-top:1px solid var(--border);">
                     <form action="{{ route('user.reminds.check', $remind) }}" method="POST">
@@ -153,4 +154,8 @@
   </div>
 
 </div>
+@endsection
+
+@section('script')
+    @include('user.reminds._replies_script')
 @endsection

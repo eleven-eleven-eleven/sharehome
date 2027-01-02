@@ -26,6 +26,11 @@ Tailwind CSS 使用
                 <span class="mt-2 text-lg font-bold text-green-800 tracking-wide">ShareHome</span>
             </div>
 
+            {{-- ロゴの下に置くアプリの紹介文（ログイン画面のみ） --}}
+            @isset($intro)
+                <div class="w-full sm:max-w-md mt-4 px-6 sm:px-0 text-center text-sm text-gray-600">{{ $intro }}</div>
+            @endisset
+
             {{-- カードの上に置く要素（ログイン画面の「新規ワークスペース」ボタンなど） --}}
             @isset($top)
                 <div class="w-full sm:max-w-md mt-6 px-6 sm:px-0">{{ $top }}</div>

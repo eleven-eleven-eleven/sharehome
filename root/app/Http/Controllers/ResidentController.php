@@ -25,7 +25,7 @@ class ResidentController extends Controller
         //プロパティは「箱」　インスタンスは「箱の中に入っている中身」
     ) {}
 
-    //一覧表示画面をかえす（ユーザー画面では現住民のみ表示する）
+    //一覧表示画面をかえす
     public function index(Request $request)
     //Request $request 今届いたHTTPリクエストの中身が全部入った箱(URL,HTTPメソッド,)
     {

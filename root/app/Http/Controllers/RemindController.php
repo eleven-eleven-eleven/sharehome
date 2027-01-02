@@ -5,8 +5,11 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Concerns\ParsesMonth;
 //表示する月をURLから読み取る共通処理
 use App\Models\Remind;
+use App\Services\Remind\RemindCategoryService;
+//登録画面で選べるカテゴリの処理クラス
 use App\Services\Remind\RemindService;
 //切り分けたリマインドに対するCRUD処理クラス
+use App\Http\Requests\StoreRemindReplyRequest;
 use App\Http\Requests\StoreRemindRequest;
 //リマインド登録時のバリデーションをまとめたFormRequestクラス
 
@@ -16,7 +19,8 @@ class RemindController extends Controller
 
     //RemindServiceをコンストラクタDIで受け取る(ResidentControllerと同じパターン)
     public function __construct(
-        private RemindService $remindService
+        private RemindService $remindService,
+        private RemindCategoryService $categoryService
     ) {}
 
     //一覧表示画面をかえす（?month=2026-12 の形で指定した月の履歴を表示する。指定がなければ今月）
@@ -38,7 +42,9 @@ class RemindController extends Controller
         //LINEが未設定のハウスでは、LINE通知を選べないようにする
         $lineEnabled = (bool) auth()->user()->house?->hasLineSettings();
 
-        return view('user.reminds.createremind', compact('lineEnabled'));
+        $categories = $this->categoryService->getSelectable(auth()->user()->house_id);
+
+        return view('user.reminds.createremind', compact('lineEnabled', 'categories'));
     }
 
     //FormRequestのバリデーション後、サービスクラスに登録処理を委譲する
@@ -72,12 +78,27 @@ class RemindController extends Controller
         return redirect()->route('user.reminds.index');
     }
 
-    //Home画面のチェックボタンから呼ばれる：チェック済みにして元の画面へ戻す
+    //Home画面のチェックボタンから呼ばれる：本人の分だけ確認済みにして元の画面へ戻す
     public function check(Remind $remind)
     {
         $this->ensureSameHouse($remind);
-        $this->remindService->markChecked($remind);
+        $this->remindService->markChecked($remind, auth()->user());
         return redirect()->back();
+    }
+
+    //匿名で返信する（画面のJSからはJSONで、JSなしの場合は通常のフォーム送信で呼ばれる）
+    public function reply(StoreRemindReplyRequest $request, Remind $remind)
+    {
+        $this->ensureSameHouse($remind);
+        $this->remindService->addReply($remind, $request->validated('body'));
+
+        if (! $request->expectsJson()) {
+            return redirect()->back();
+        }
+
+        //更新後の返信一覧をHTMLで返し、画面側でそのまま差し替える
+        $remind->load('replies');
+        return response()->json(['html' => view('user.reminds._replies', ['remind' => $remind, 'open' => true])->render()]);
     }
 
     //自分が所属するハウスのリマインドでなければ処理を中断する

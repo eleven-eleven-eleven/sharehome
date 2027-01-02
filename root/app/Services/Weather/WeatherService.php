@@ -2,16 +2,47 @@
 
 namespace App\Services\Weather;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class WeatherService
 {
+    //キャッシュに保存するときの名前（東京の予報は全員に共通なので1つだけ）
+    private const CACHE_KEY = 'weather.forecast.tokyo';
+
+    //取得できた予報を使い回す時間（予報は3時間ごとのデータなので、30分前のものでも支障がない）
+    private const CACHE_MINUTES = 30;
+
+    //取得に失敗したあと、次に問い合わせるまでの時間（障害中に、画面を開くたびに待たされるのを防ぐ）
+    private const FAILURE_CACHE_MINUTES = 1;
+
     /**
-     * この先の天気予報（日別にまとめたもの）を取得する
-     * ※無料プランの5日間/3時間ごと予報APIを使用しているため、取得できるのは最大5〜6日分
+     * この先の天気予報（日別にまとめたもの）を取得する。取得できない場合は空の配列を返す
+     * Home画面を開くたびに外部APIを呼ばないよう、結果をキャッシュする
      */
     public function getTokyoForecast(): array
+    {
+        $forecast = Cache::get(self::CACHE_KEY);
+
+        //失敗時は空の配列を保存しているため、nullのとき（保存されていないとき）だけ問い合わせる
+        if ($forecast === null) {
+            $forecast = $this->fetchTokyoForecast();
+            Cache::put(
+                self::CACHE_KEY,
+                $forecast,
+                now()->addMinutes($forecast === [] ? self::FAILURE_CACHE_MINUTES : self::CACHE_MINUTES)
+            );
+        }
+
+        return $forecast;
+    }
+
+    /**
+     * OpenWeatherMapから予報を取得する
+     * ※無料プランの5日間/3時間ごと予報APIを使用しているため、取得できるのは最大5〜6日分
+     */
+    private function fetchTokyoForecast(): array
     {
         try {
             $response = Http::timeout(5)->get(
@@ -30,7 +61,8 @@ class WeatherService
 
             return $this->groupByDay($response->json('list', []));
         } catch (\Exception $e) {
-            Log::error('WeatherAPI Forecast Error:' . $e->getMessage());
+            //接続エラーのメッセージにはURLが含まれるため、APIキーを伏せて記録する
+            Log::error('WeatherAPI Forecast Error:' . preg_replace('/appid=[^&\s]*/', 'appid=***', $e->getMessage()));
             return [];
         }
     }

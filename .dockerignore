@@ -1,0 +1,17 @@
+# 本番用イメージに入れないもの（秘密の値・開発用のファイル・手元のデータ）
+.git
+.claude
+.vscode
+docs
+**/.env
+**/.env.*
+**/node_modules
+root/vendor
+root/tests
+root/public/build
+root/public/storage
+root/bootstrap/cache/*.php
+root/storage/app
+root/storage/logs
+root/storage/debugbar
+root/storage/framework

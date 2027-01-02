@@ -63,6 +63,6 @@ class HouseRuleService
             ->map(fn ($rules, $category) => "【{$category}】\n".$rules->map(fn ($rule) => "- {$rule->content}")->implode("\n"))
             ->implode("\n\n");
 
-        return $text !== '' ? $text : 'ハウスルールが見つかりません';
+        return $text !== '' ? $text : 'ホームルールが見つかりません';
     }
 }

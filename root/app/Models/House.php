@@ -15,6 +15,8 @@ class House extends Model
         'line_channel_access_token',
         'line_group_id',
         'answer_instructions',
+        'demo_expires_at',
+        'owner_id',
     ];
 
     //配列やJSONに変換したときに、トークンが含まれないようにする
@@ -24,6 +26,7 @@ class House extends Model
 
     protected $casts = [
         'invite_code_expires_at' => 'datetime',
+        'demo_expires_at' => 'datetime',
         //DBには暗号化して保存し、読み取るときに自動で復号する
         'line_channel_access_token' => 'encrypted',
     ];
@@ -31,12 +34,17 @@ class House extends Model
     //招待コードの有効日数（発行・再発行した時点から数える）
     public const INVITE_CODE_VALID_DAYS = 7;
 
-    //ハウスの作成時に、招待コードを自動で発行する
+    //ハウスの作成時に、招待コードの発行とカテゴリの用意を自動で行う
     protected static function booted(): void
     {
         static::creating(function (House $house) {
             $house->invite_code ??= self::generateInviteCode();
             $house->invite_code_expires_at ??= now()->addDays(self::INVITE_CODE_VALID_DAYS);
+        });
+
+        //リマインドとルールのカテゴリも、最初から選べるものを用意しておく
+        static::created(function (House $house) {
+            $house->remindCategories()->createMany(array_map(fn ($name) => ['name' => $name], RemindCategory::DEFAULTS));
         });
     }
 
@@ -67,6 +75,12 @@ class House extends Model
         return $code;
     }
 
+    //ハウスを作成した管理者
+    public function owner()
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
     public function residents()
     {
         return $this->hasMany(Resident::class);
@@ -75,6 +89,12 @@ class House extends Model
     public function reminds()
     {
         return $this->hasMany(Remind::class);
+    }
+
+    //リマインドとルールの登録画面で選べるカテゴリ
+    public function remindCategories()
+    {
+        return $this->hasMany(RemindCategory::class);
     }
 
     public function users()
