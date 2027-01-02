@@ -16,6 +16,20 @@
         <span data-feather="book-open"></span>{{ __('app.nav.rules') }}</a>
     </li>
 
+    {{-- Code（招待コード） --}}
+    <li class="nav-item">
+      <a class="nav-link{{ request()->route()->named('admin.invite_code.*') ? ' active' : '' }}"
+        href="{{ route('admin.invite_code.index') }}">
+        <span data-feather="key"></span>{{ __('app.nav.code') }}</a>
+    </li>
+
+    {{-- LINE（通知の設定） --}}
+    <li class="nav-item">
+      <a class="nav-link{{ request()->route()->named('admin.line_settings.*') ? ' active' : '' }}"
+        href="{{ route('admin.line_settings.index') }}">
+        <span data-feather="message-square"></span>{{ __('app.nav.line') }}</a>
+    </li>
+
   </ul>
 
   {{-- 左カードの一番下：ワークスペース（ハウス）の選択画面に戻る --}}

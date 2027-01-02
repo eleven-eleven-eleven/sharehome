@@ -14,7 +14,10 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get('/login');
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertSee(__('auth.intro_title'))
+            ->assertSee('aria-controls="app_intro"', false)
+            ->assertSee('aria-label="ShareHome"', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

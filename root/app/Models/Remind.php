@@ -13,17 +13,20 @@ class Remind extends Model
         'image_path',
         'category',
         'remind_date',
-        'is_checked',
         'house_id',
     ];
 
-    public const CATEGORIES = [
-    'kitchen',
-    'Shower Room',
-    'Work Space',
-    'Trash',
-    'The other'
-];
+    //このリマインドへの匿名の返信（古い順）
+    public function replies()
+    {
+        return $this->hasMany(RemindReply::class)->orderBy('id');
+    }
+
+    //Home画面でこのリマインドを確認済みにしたユーザー
+    public function checkedUsers()
+    {
+        return $this->belongsToMany(User::class, 'remind_checks');
+    }
 
     public function house()
     {

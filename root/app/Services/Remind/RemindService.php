@@ -3,6 +3,7 @@
 namespace App\Services\Remind;
 
 use App\Models\Remind;
+use App\Models\User;
 use App\Services\Line\LineNotifyService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
@@ -42,6 +43,7 @@ class RemindService
     public function getMonthly(Carbon $month, ?string $category, ?int $houseId)
     {
         return Remind::query()
+            ->with('replies')
             ->where('house_id', $houseId)
             ->whereBetween('remind_date', [
                 $month->copy()->startOfMonth()->toDateString(),
@@ -95,26 +97,36 @@ class RemindService
             ->pluck('category');
     }
 
-    //Home画面向け：未チェックの新着リマインドを新しい順に取得
-    public function getRecentUnchecked(?int $houseId = null, int $limit = 5)
+    //Home画面向け：本人がまだ確認していない新着リマインドを新しい順に取得
+    //新しい住民に過去の分がすべて出ないよう、アカウント登録の30日前より古いものは含めない
+    public function getRecentUnchecked(User $user, int $limit = 5)
     {
-        return Remind::where('house_id', $houseId)
-            ->where('is_checked', false)
+        return Remind::with('replies')
+            ->where('house_id', $user->house_id)
+            ->whereDoesntHave('checkedUsers', fn ($q) => $q->whereKey($user->id))
+            ->when($user->created_at, fn ($q, $joinedAt) => $q->where('created_at', '>=', $joinedAt->copy()->subDays(30)))
             ->orderBy('created_at', 'desc')
             ->limit($limit)
             ->get();
     }
 
-    //チェック済みにする（Home画面のチェックボタン用）
-    public function markChecked(Remind $remind): void
+    //確認済みにする（本人のHome画面にだけ出なくなる。リマインド自体は削除しない）
+    public function markChecked(Remind $remind, User $user): void
     {
-        $remind->update(['is_checked' => true]);
+        //syncWithoutDetaching()：すでに確認済みでも重複登録にならない
+        $remind->checkedUsers()->syncWithoutDetaching([$user->id]);
+    }
+
+    //匿名の返信を登録する（匿名性を守るため、投稿者は受け取らず保存もしない）
+    public function addReply(Remind $remind, string $body): void
+    {
+        $remind->replies()->create(['body' => $body]);
     }
 
     //登録画面のLINE通知確認モーダルで「はい」を選んだ場合に送る通知
     public function notifyManually(Remind $remind): void
     {
-        $this->lineNotifyService->sendMessage(
+        $this->lineNotifyService->queueMessage(
             $remind->house,
             "新しいリマインドが登録されました：{$remind->title}（{$remind->category}）"
         );
@@ -129,7 +141,7 @@ class RemindService
         $count = Remind::where('house_id', $remind->house_id)->where('category', $category)->count();
 
         if ($count > 5) {
-            $this->lineNotifyService->sendMessage(
+            $this->lineNotifyService->queueMessage(
                 $remind->house,
                 "{$category}のリマインドが{$count}件になりました。"
             );

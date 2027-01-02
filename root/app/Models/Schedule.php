@@ -27,6 +27,12 @@ class Schedule extends Model
         return $this->belongsTo(User::class);
     }
 
+    //この予定に付けられたリアクション
+    public function reactions()
+    {
+        return $this->hasMany(ScheduleReaction::class);
+    }
+
     public function house()
     {
         return $this->belongsTo(House::class);

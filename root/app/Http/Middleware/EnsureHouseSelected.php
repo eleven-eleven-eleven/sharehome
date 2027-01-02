@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\House;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -13,7 +12,7 @@ class EnsureHouseSelected
     {
         $houseId = session('selected_house_id');
 
-        if (! $houseId || ! $request->user()->canManageHouse($houseId) || ! House::whereKey($houseId)->exists()) {
+        if (! $houseId || ! $request->user()->canManageHouse($houseId)) {
             return redirect()->route('admin.houses.select');
         }
 

@@ -50,13 +50,30 @@ class HouseRuleTest extends TestCase
 
     public function test_user_can_add_a_rule(): void
     {
-        $this->actingAs($this->user)
-            ->post('/user/house_rules', ['category' => '駐輪場', 'content' => '1人1台まで'])
+        $this->actingAs($this->user)->postJson('/user/remind_categories', ['name' => '駐輪場'])->assertCreated();
+        $this->post('/user/house_rules', ['category' => '駐輪場', 'content' => '1人1台まで'])
             ->assertRedirect('/user/house_rules');
 
         $this->assertDatabaseHas('house_rules', ['category' => '駐輪場', 'content' => '1人1台まで', 'house_id' => $this->house->id]);
 
         $this->post('/user/house_rules', [])->assertSessionHasErrors(['category', 'content']);
+    }
+
+    public function test_categories_are_shared_with_reminds(): void
+    {
+        $this->rule('残るルール', null, 'Trash');
+        $this->actingAs($this->user)->postJson('/user/remind_categories', ['name' => '騒音'])->assertCreated();
+        foreach (['/user/house_rules', '/user/reminds/create'] as $page) {
+            $this->get($page)->assertOk()->assertSee('value="騒音"', false)->assertSee('value="Trash"', false);
+        }
+
+        //削除すると両方の選択肢から消え、登録済みのルールは残る
+        $this->deleteJson('/user/remind_categories/'.$this->house->remindCategories()->where('name', 'Trash')->value('id'))->assertNoContent();
+        foreach (['/user/house_rules', '/user/reminds/create'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('value="Trash"', false);
+        }
+        $this->get('/user/house_rules')->assertSee('残るルール');
+        $this->post('/user/house_rules', ['category' => 'Trash', 'content' => 'A'])->assertSessionHasErrors('category');
     }
 
     public function test_user_can_delete_only_rules_of_own_house(): void

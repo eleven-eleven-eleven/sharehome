@@ -38,10 +38,19 @@
                                     class="schedule-day {{ $day['date']->toDateString() === $today ? 'is-today' : '' }} {{ $day['isHoliday'] ? 'is-holiday' : ($day['date']->isSaturday() ? 'is-saturday' : '') }}"
                                     aria-label="{{ __('app.schedules.add_on', ['date' => $day['date']->format('n/j')]) }}">{{ $day['date']->day }}</button>
                             @foreach ($day['schedules'] as $schedule)
-                                <a href="#schedule-{{ $schedule->id }}" class="schedule-item" title="{{ $schedule->title }}">
-                                    @if ($schedule->start_time){{ substr($schedule->start_time, 0, 5) }}@endif
-                                    {{ $schedule->title }}
-                                </a>
+                                <div class="schedule-item-wrap">
+                                    <a href="#schedule-{{ $schedule->id }}" class="schedule-item">
+                                        @if ($schedule->start_time){{ substr($schedule->start_time, 0, 5) }}@endif
+                                        {{ $schedule->title }}
+                                    </a>
+                                    {{-- マウスを乗せると、省略されていないタイトルと、登録した人のアイコンと名前が出る --}}
+                                    <div class="schedule-reactors">
+                                        <strong>{{ $schedule->title }}</strong>
+                                        @if ($schedule->user)
+                                            @include('user.schedules._person', ['user' => $schedule->user])
+                                        @endif
+                                    </div>
+                                </div>
                             @endforeach
                         </td>
                     @endforeach
@@ -66,8 +75,10 @@
                     <div style="white-space:pre-line;">{{ $schedule->memo }}</div>
                 @endif
                 @if ($schedule->user)
-                    <div style="font-size:12px; color:var(--text-muted);">{{ __('app.schedules.created_by', ['name' => $schedule->user->name]) }}</div>
+                    {{-- 名前は住人情報のものを使い（変更するとここにも反映される）、なければログインアカウントの名前を使う --}}
+                    <div style="font-size:12px; color:var(--text-muted);">{{ __('app.schedules.created_by', ['name' => $schedule->user->resident?->name ?? $schedule->user->name]) }}</div>
                 @endif
+                @include('user.schedules._reactions')
             </div>
             {{-- 削除できるのは登録した本人のみ --}}
             @if ($schedule->user_id === auth()->id())
@@ -141,6 +152,39 @@
     $('[data-schedule-date]').on('click', function () {
         document.getElementById('schedule-date').value = this.dataset.scheduleDate;
         $('#scheduleModal').modal('show');
+    });
+
+    //リアクションを画面の再読み込みなしで反映する（JSが使えない場合は通常のフォーム送信になる）
+    document.addEventListener('submit', async function (event) {
+        const form = event.target;
+        const button = event.submitter;
+        if (!form.matches('.schedule-reactions') || !button) return;
+
+        event.preventDefault();
+        if (form.dataset.sending) return; //連打による二重送信を防ぐ
+        form.dataset.sending = '1';
+
+        const body = new FormData(form);
+        body.set('reaction', button.value);
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: body,
+            });
+            if (!response.ok) throw new Error(response.status);
+
+            //サーバーが返した最新のボタン一式に差し替える
+            const template = document.createElement('template');
+            template.innerHTML = (await response.json()).html.trim();
+            const updated = template.content.firstElementChild;
+            form.replaceWith(updated);
+            updated.querySelector('button[value="' + button.value + '"]').focus();
+        } catch (error) {
+            delete form.dataset.sending;
+            alert(@json(__('app.schedules.reaction_failed')));
+        }
     });
 
     //入力エラーで戻ってきたときは、モーダルを開いた状態にする

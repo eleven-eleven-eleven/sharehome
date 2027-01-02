@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RemindController;
+use App\Http\Controllers\RemindCategoryController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\HouseRuleController;
 use App\Http\Controllers\HouseRuleQAController;
@@ -26,18 +27,22 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-//言語切替（日本語/英語）。セッションに保存し、SetLocaleミドルウェアで以降のリクエストに適用する
+//言語切替（日本語/英語）。次回ログイン時も同じ言語になるようアカウントにも保存し、SetLocaleミドルウェアで以降のリクエストに適用する
 Route::get('/locale/{locale}', function (string $locale) {
     if (in_array($locale, ['ja', 'en'])) {
         session(['locale' => $locale]);
+        //未ログインの場合はnullになるため、?->で何もしない
+        auth()->user()?->update(['locale' => $locale]);
     }
     return back();
 })->name('locale.switch');
 
-//テーマカラー切替。セッションに保存し、レイアウトのCSS変数に反映する
+//テーマカラー切替。次回ログイン時も同じ色になるようアカウントにも保存し、レイアウトのCSS変数に反映する
 Route::get('/theme/{color}', function (string $color) {
     if (array_key_exists($color, config('theme.colors'))) {
         session(['theme_color' => $color]);
+        //未ログインの場合はnullになるため、?->で何もしない
+        auth()->user()?->update(['theme_color' => $color]);
     }
     return back();
 })->name('theme.switch');
@@ -62,12 +67,20 @@ Route::middleware('auth')->prefix('user')->name('user')->group(function () {
         Route::post('','store')->name('.store');
         Route::delete('{remind}','destroy')->name('.destroy');
         Route::patch('{remind}/check','check')->name('.check');
+        //匿名の返信（連続投稿を防ぐため、1人1分に10回まで）
+        Route::post('{remind}/replies','reply')->middleware('throttle:10,1')->name('.reply');
+    });
+    //リマインドとルールで共用するカテゴリ（同じハウスのユーザーなら誰でも追加・削除できる）
+    Route::prefix('remind_categories')->name('.reminds.categories')->controller(RemindCategoryController::class)->group(function () {
+        Route::post('', 'store')->name('.store');
+        Route::delete('{category}', 'destroy')->name('.destroy');
     });
     //カレンダー（ログイン中のユーザーなら誰でも予定を追加できる）
     Route::prefix('schedules')->name('.schedules')->controller(ScheduleController::class)->group(function () {
         Route::get('', 'index')->name('.index');
         Route::post('', 'store')->name('.store');
         Route::delete('{schedule}', 'destroy')->name('.destroy');
+        Route::post('{schedule}/reactions', 'react')->name('.react');    //リアクション（1人1つまで）
     });
 
     //ルールの閲覧・追加・削除
@@ -81,7 +94,8 @@ Route::middleware('auth')->prefix('user')->name('user')->group(function () {
     //LLM質問機能
     Route::prefix('house_qa')->name('.house_qa')->controller(HouseRuleQAController::class)->group(function(){
         Route::get('','index')->name('.index');
-        Route::post('','ask')->name('.ask');
+        //APIの利用料がかかるため、1人あたりの回数を制限する（1分に10回まで）
+        Route::post('','ask')->middleware('throttle:10,1')->name('.ask');
     });
 
 });
@@ -94,12 +108,16 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin')->group(func
     Route::delete('houses/{house}', [AdminHouseController::class, 'destroy'])->name('.houses.destroy');
 
     Route::middleware(EnsureHouseSelected::class)->group(function () {
+        Route::get('invite-code', [AdminHouseController::class, 'inviteCode'])->name('.invite_code.index');
         Route::post('invite-code', [AdminHouseController::class, 'reissueInviteCode'])->name('.invite_code.reissue');
+        Route::get('line-settings', [AdminHouseController::class, 'lineSettings'])->name('.line_settings.index');
         Route::patch('line-settings', [AdminHouseController::class, 'updateLineSettings'])->name('.line_settings.update');
 
         Route::prefix('residents')->name('.residents')->controller(AdminResidentController::class)->group(function () {
             Route::get('', 'index')->name('.index');
+            Route::post('', 'store')->name('.store');    //新規住民の作成
             Route::delete('', 'bulkDestroy')->name('.bulk_destroy');    //チェックした住民をまとめて削除
+            Route::patch('{resident}/room', 'updateRoom')->name('.room.update');    //部屋番号の変更
             Route::delete('{resident}', 'destroy')->name('.destroy');
         });
 

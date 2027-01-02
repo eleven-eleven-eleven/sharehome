@@ -16,7 +16,8 @@
     <link href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}" rel="stylesheet">
     @php
         $themeColors = config('theme.colors');
-        $currentThemeKey = session('theme_color', config('theme.default'));
+        //アカウントに保存した色を優先する（ログアウトしても残る）。未保存ならセッション、初期値の順に使う
+        $currentThemeKey = auth()->user()?->theme_color ?? session('theme_color', config('theme.default'));
         $currentTheme = $themeColors[$currentThemeKey] ?? $themeColors[config('theme.default')];
     @endphp
     {{-- ユーザーが選んだテーマカラーでCSS変数を上書きする（dashboard.cssの:root定義より後に読み込まれるため優先される） --}}

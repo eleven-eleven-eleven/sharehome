@@ -44,7 +44,7 @@ class HouseRuleAIService
     //LLMへの指示文を作る。ハウスルール、資料（長い場合は質問に関係する部分）、管理者が登録した回答のしかたを含める
     public function systemPrompt(?int $houseId, string $question = ''): string
     {
-        $prompt = "あなたはシェアハウスの管理アシスタントです。以下のハウスルールと資料に基づいて、住民の質問に丁寧に答えてください。ハウスルールにも資料にも書いていないことは付け足さず、『ハウスルールや資料に記載されていないため、管理者にご相談ください』と答えてください。\n\n【ハウスルール】\n"
+        $prompt = "あなたはシェアハウスの管理アシスタントです。以下のホームルールと資料に基づいて、住民の質問に丁寧に答えてください。ホームルールにも資料にも書いていないことは付け足さず、『ホームルールや資料に記載されていないため、管理者にご相談ください』と答えてください。\n\n【ホームルール】\n"
             .$this->houseRuleService->toText($houseId);
 
         $documents = $this->documentExcerptService->toText($houseId, $question);
@@ -54,7 +54,7 @@ class HouseRuleAIService
 
         $instructions = House::find($houseId)?->answer_instructions;
         if ($instructions) {
-            $prompt .= "\n\n【回答のしかた】\n次の指定に従って答えてください。ただし、ハウスルールにも資料にも書いていないことを推測で答えてはいけません。\n".$instructions;
+            $prompt .= "\n\n【回答のしかた】\n次の指定に従って答えてください。ただし、ホームルールにも資料にも書いていないことを推測で答えてはいけません。\n".$instructions;
         }
 
         return $prompt;

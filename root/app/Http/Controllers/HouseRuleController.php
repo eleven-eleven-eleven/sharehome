@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreHouseRuleRequest;
 use App\Models\HouseRule;
 use App\Services\HouseRule\HouseRuleService;
+use App\Services\Remind\RemindCategoryService;
 
 //ハウスルールの閲覧・追加・削除
 class HouseRuleController extends Controller
 {
     public function __construct(
-        private HouseRuleService $houseRuleService
+        private HouseRuleService $houseRuleService,
+        private RemindCategoryService $categoryService
     ) {}
 
     //ルール一覧画面をかえす（自分が所属するハウスのルールのみ）
@@ -18,7 +20,10 @@ class HouseRuleController extends Controller
     {
         $rulesByCategory = $this->houseRuleService->getGrouped(auth()->user()->house_id);
 
-        return view('user.house_rules.index', compact('rulesByCategory'));
+        //リマインドと共用のカテゴリ
+        $categories = $this->categoryService->getSelectable(auth()->user()->house_id);
+
+        return view('user.house_rules.index', compact('rulesByCategory', 'categories'));
     }
 
     public function store(StoreHouseRuleRequest $request)

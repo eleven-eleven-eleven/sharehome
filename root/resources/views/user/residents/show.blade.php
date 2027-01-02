@@ -19,15 +19,9 @@
 
             <div>
                 <div style="font-size:28px; font-weight:700; margin-bottom:8px;">{{ $resident->name }}</div>
-                @if($resident->moved_out_at)
-                    <span style="background:#eeeeee; color:#616161; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:600;">
-                        {{ __('app.residents.show.moved_out', ['date' => $resident->moved_out_at]) }}
-                    </span>
-                @else
-                    <span style="background:var(--brand); color:white; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:600;">
-                        {{ __('app.residents.show.current') }}
-                    </span>
-                @endif
+                <span style="background:var(--brand); color:white; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:600;">
+                    {{ __('app.residents.show.current') }}
+                </span>
             </div>
         </div>
 

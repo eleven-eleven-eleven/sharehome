@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BulkDestroyResidentRequest;
-use App\Models\House;
+use App\Http\Requests\Admin\StoreResidentAccountRequest;
+use App\Http\Requests\Admin\UpdateRoomNumberRequest;
 use App\Models\Resident;
 use App\Services\Resident\ResidentCount;
 use App\Services\Resident\ResidentService;
@@ -18,7 +19,7 @@ class ResidentController extends Controller
         private ResidentCount $residentCount
     ) {}
 
-    //一覧表示（現住民のみ表示する）
+    //一覧表示
     public function index(Request $request)
     {
         $floor = $request->query('floor');
@@ -30,9 +31,27 @@ class ResidentController extends Controller
         );
         $floors = $this->residentService->getFloors($houseId);
         $residentCount = $this->residentCount->getCount($houseId);
-        $house = House::find($houseId);
 
-        return view('admin.residents.index', compact('residents', 'floor', 'floors', 'residentCount', 'house'));
+        return view('admin.residents.index', compact('residents', 'floor', 'floors', 'residentCount'));
+    }
+
+    //選択中のハウスの住民として、ログインアカウントを作成する
+    public function store(StoreResidentAccountRequest $request)
+    {
+        $user = $this->residentService->register($request->validated(), session('selected_house_id'));
+
+        return redirect()->route('admin.residents.index')
+            ->with('messages.success', __('app.admin.new_resident.created', ['name' => $user->name]));
+    }
+
+    //部屋番号を変更する（選択中のハウスの住民かどうかはUpdateRoomNumberRequestで確認する）
+    public function updateRoom(UpdateRoomNumberRequest $request, Resident $resident)
+    {
+        $this->residentService->updateRoomNumber($resident, $request->validated('room_number'));
+
+        //back()：階数の絞り込みを保ったまま一覧へ戻る
+        return back(fallback: route('admin.residents.index'))
+            ->with('messages.success', __('app.admin.residents.room_updated', ['name' => $resident->name]));
     }
 
     //住民をログインアカウントごと削除する（選択中のハウスの住民だけが対象）

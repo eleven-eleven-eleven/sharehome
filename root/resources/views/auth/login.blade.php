@@ -9,6 +9,18 @@
 @endphp
 
 <x-guest-layout>
+    <x-slot name="intro">
+        {{-- 見出しは常に表示し、押すと下の紹介文が開閉する --}}
+        <div x-data="{ open: false }">
+            <button type="button" class="font-semibold text-gray-800 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600"
+                    aria-controls="app_intro" aria-expanded="false" :aria-expanded="open.toString()" @click="open = !open">
+                {{ __('auth.intro_title') }}
+                <span class="text-green-700" aria-hidden="true" x-text="open ? '▴' : '▾'">▾</span>
+            </button>
+            <p id="app_intro" class="mt-2" x-show="open" style="display: none;">{{ __('auth.intro_text') }}</p>
+        </div>
+    </x-slot>
+
     <x-slot name="top">
         <a href="{{ route('workspace.create') }}"
            class="block w-full py-2 text-center text-sm font-semibold text-green-700 bg-white border border-green-700 rounded-full shadow-sm hover:bg-green-50 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600">
@@ -89,6 +101,16 @@
                         {{ __('Log in') }}
                     </x-primary-button>
                 </div>
+            </form>
+
+            {{-- 登録なしで試せるデモアカウント（選んでいるタブの種類で作成する） --}}
+            <form method="POST" action="{{ route('demo.store', $type) }}" class="mt-6 pt-6 border-t border-gray-200 text-center"
+                  x-show="type === '{{ $type }}'" @if ($activeType !== $type) style="display: none;" @endif>
+                @csrf
+                <button type="submit" class="block w-full py-2 text-center text-sm font-semibold text-green-700 bg-white border border-green-700 rounded-full shadow-sm hover:bg-green-50 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-600">
+                    {{ __('auth.demo_'.$type) }}
+                </button>
+                <p class="mt-2 text-sm text-gray-600">{{ __('auth.demo_note') }}</p>
             </form>
         @endforeach
     </div>

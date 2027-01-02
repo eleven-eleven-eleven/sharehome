@@ -51,7 +51,7 @@ class WorkspaceService
 
     /**
      * ハウスを、所属するアカウント（管理者を含む）・住民・リマインド・予定・ルール・資料ごと削除する
-     * 所属ハウスが空の全体管理者のアカウントは対象に含まれない
+     * 所属ハウスが空の全体管理者と、他にも自分が作成したハウスを持つ管理者のアカウントは削除しない
      */
     public function delete(House $house): void
     {
@@ -67,6 +67,8 @@ class WorkspaceService
 
         //housesを参照しているデータを先に消してから、最後にハウス本体を消す
         DB::transaction(function () use ($house) {
+            $this->moveOwnersToAnotherHouse($house);
+
             foreach ([Resident::class, Remind::class, Schedule::class, HouseRule::class, HouseDocument::class, User::class] as $model) {
                 $model::where('house_id', $house->id)->delete();
             }
@@ -79,21 +81,44 @@ class WorkspaceService
     }
 
     /**
-     * ハウスと、そのハウスだけを管理できる管理ユーザーを同時に作成する
+     * ハウスを作成する
+     * $owner: 登録済みの管理者。nullの場合は、そのハウスを管理する管理ユーザーも同時に作成する
      */
-    public function create(array $data): User
+    public function create(array $data, ?User $owner = null): House
     {
         //transaction()：片方だけ作成された状態にならないようにする
-        return DB::transaction(function () use ($data) {
-            $house = House::create(['name' => $data['workspace_name']]);
+        return DB::transaction(function () use ($data, $owner) {
+            $house = House::create([
+                'name' => $data['workspace_name'],
+                //デモアカウントで作ったハウスは、デモと同じ期限で削除する
+                'demo_expires_at' => $owner?->house?->demo_expires_at,
+            ]);
 
-            return User::create([
+            $owner ??= User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
                 'role' => 'admin',
                 'house_id' => $house->id,
             ]);
+            $house->owner()->associate($owner)->save();
+
+            return $house;
         });
+    }
+
+    /**
+     * 削除するハウスに所属する管理者のうち、他にも自分が作成したハウスを持つ人の所属先を移す
+     * （所属先を空にすると全ハウスを管理できる状態になるため、必ず別のハウスを入れる）
+     */
+    private function moveOwnersToAnotherHouse(House $house): void
+    {
+        foreach (User::where('house_id', $house->id)->where('role', 'admin')->get() as $admin) {
+            $nextHouseId = House::where('owner_id', $admin->id)->whereKeyNot($house->id)->orderBy('id')->value('id');
+
+            if ($nextHouseId) {
+                $admin->update(['house_id' => $nextHouseId]);
+            }
+        }
     }
 }

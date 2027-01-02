@@ -20,7 +20,8 @@ The actual Laravel application lives under `root/` — not the repo root. Run al
 ## Development environment
 
 The app runs in Docker (`docker-compose.yml` at repo root, PHP 8.1-Apache image built from
-`docker/php/Dockerfile`, MySQL 8.0, phpMyAdmin). Services: `web`, `db`, `phpmyadmin`.
+`docker/php/Dockerfile`, MySQL 8.0, phpMyAdmin). Services: `web`, `queue`
+(worker that sends LINE notifications; restart it after code changes), `db`, `phpmyadmin`.
 
 ```bash
 docker compose up -d                 # start web/db/phpmyadmin
@@ -62,23 +63,25 @@ for domain features. Controllers are kept thin: they validate via a `FormRequest
 work to a `Service` class injected via constructor DI, and return a view/redirect/JSON response.
 
 - `root/app/Http/Controllers/` — one controller per resource (`ResidentController`, `RemindController`,
-  `HouseRuleQAController`, `HomeController`, `JobController`, `ProfileController`, plus Breeze's `Auth/`).
+  `HouseRuleQAController`, `HomeController`, `ProfileController`, plus Breeze's `Auth/`).
 - `root/app/Http/Requests/` — validation lives here (`StoreResidentRequest`, `StoreRemindRequest`,
-  `StoreJobRequest`, `UpdateJobRequest`), not inline in controllers.
+  etc.), not inline in controllers.
 - `root/app/Services/` — business logic, namespaced by domain:
-  - `Resident/` — `ResidentService` (CRUD), `ResidentImageService` (profile/photo uploads),
+  - `Resident/` — `ResidentService` (CRUD and profile/photo uploads),
     `ResidentCount` (current-resident count for the home dashboard)
   - `Remind/` — `RemindService` (CRUD + the "N reminds in one category triggers a LINE notification"
     behavior described in the README)
   - `Weather/` — `WeatherService` (OpenWeatherMap integration for the home page)
   - `AI/` — `HouseRuleAIService` (OpenAI-backed house-rule Q&A)
-  - `Line/` — `LineNotifyService` (LINE Messaging API notifications)
+  - `Line/` — `LineNotifyService` (LINE Messaging API notifications, queued via `app/Jobs/SendLineNotification`)
+  - `Demo/` — `DemoService` (creates a throwaway house with sample data per demo login; expired ones
+    are deleted when the next demo is created)
 
   Note: `HouseRuleQAController` currently imports `App\Services\HouseRuleAIService`, but the class is
   namespaced `App\Services\AI\HouseRuleAIService` — check this if that controller/service is touched.
 
 - `root/app/Models/` — `User` (hasOne `Resident`), `Resident` (belongsTo `User`, hasMany
-  `ResidentImage`), `ResidentImage`, `Remind`, `Job`. A resident is 1:1 with the user account that
+  `ResidentImage`), `ResidentImage`, `Remind`. A resident is 1:1 with the user account that
   created it, and access to editing a resident is restricted to its owning user (`user_id !==
   auth()->id()` checks in `ResidentController@edit`/`update`).
 

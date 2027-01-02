@@ -67,10 +67,10 @@ class HouseAccessTest extends TestCase
 
         $this->actingAs($this->outsider)->patch("{$url}/check")->assertForbidden();
         $this->delete($url)->assertForbidden();
-        $this->assertDatabaseHas('reminds', ['id' => $this->remind->id, 'is_checked' => false]);
+        $this->assertDatabaseCount('remind_checks', 0);
 
         $this->actingAs($this->housemate)->patch("{$url}/check")->assertRedirect();
-        $this->assertDatabaseHas('reminds', ['id' => $this->remind->id, 'is_checked' => true]);
+        $this->assertDatabaseHas('remind_checks', ['remind_id' => $this->remind->id, 'user_id' => $this->housemate->id]);
         $this->delete($url)->assertRedirect();
         $this->assertModelMissing($this->remind);
     }

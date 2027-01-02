@@ -28,8 +28,8 @@ class HomeController extends Controller
         return view('user.home.index',[
             'forecast' => $this->weatherService->getTokyoForecast(),
             //この先の天気予報（日別）
-            'recentReminds' => $this->remindService->getRecentUnchecked($houseId),
-            //未チェックの新着リマインド
+            'recentReminds' => $this->remindService->getRecentUnchecked(auth()->user()),
+            //本人がまだ確認していない新着リマインド
             'monthlySchedules' => $this->scheduleService->getMonthly(now(), $houseId),
             //今月の予定
             'recentRules' => $this->houseRuleService->getRecentUnchecked(auth()->user()),

@@ -19,7 +19,7 @@ class WorkspaceTest extends TestCase
 
     public function test_login_screen_links_to_the_create_screen(): void
     {
-        $this->get('/login')->assertOk()->assertSeeInOrder([route('workspace.create'), '新規ワークスペース', '<form'], false);
+        $this->get('/login')->assertOk()->assertSeeInOrder([route('workspace.create'), '新規ホーム', '<form'], false);
         $this->get('/workspaces/create')->assertOk()->assertSee('name="workspace_name"', false)
             ->assertDontSee('name="address"', false)
             ->assertDontSee('name="password_confirmation"', false);
@@ -27,7 +27,7 @@ class WorkspaceTest extends TestCase
 
     public function test_workspace_and_its_admin_are_created(): void
     {
-        $this->post('/workspaces', $this->input)->assertRedirect(route('admin.residents.index'));
+        $this->post('/workspaces', $this->input)->assertRedirect(route('admin.invite_code.index'));
 
         $house = House::where('name', '新しいハウス')->firstOrFail();
         $user = User::where('email', 'owner@example.com')->firstOrFail();
@@ -36,7 +36,7 @@ class WorkspaceTest extends TestCase
         $this->assertSame($house->id, $user->house_id);
         //作成直後の画面に招待コードが表示される
         $this->assertMatchesRegularExpression('/\A[A-Z2-9]{8}\z/', $house->invite_code);
-        $this->get('/admin/residents')->assertOk()->assertSee('新しいハウス')
+        $this->get('/admin/invite-code')->assertOk()->assertSee('新しいハウス')
             ->assertSee(route('register', ['code' => $house->invite_code]));
     }
 

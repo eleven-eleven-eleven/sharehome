@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', 'ハウスルール Q&A')
+@section('title', 'ホームルール Q&A')
 @section('hide_title', '1')
 
 @section('content')
@@ -11,7 +11,7 @@
             <span class="rules-icon"><span data-feather="message-circle"></span></span>
             <div>
                 <h2><label for="question">質問を入力してください</label></h2>
-                <p>ハウスルールと、管理者が登録した資料をもとにAIが回答します。</p>
+                <p>ホームルールと、管理者が登録した資料をもとにAIが回答します。</p>
             </div>
         </div>
         <form id="qaForm">
@@ -114,6 +114,8 @@
                         question.value = '';
                         updateCount();
                     }
+                } else if (response.status === 429) {
+                    showError('質問の回数が多すぎます。1分ほど待ってからもう一度試してください。');
                 } else {
                     showError(data.message || '入力内容を確認してください');
                 }

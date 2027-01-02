@@ -38,12 +38,13 @@ class LineSettingsTest extends TestCase
 
     public function test_settings_are_saved_encrypted_and_never_displayed(): void
     {
-        $this->save(['line_channel_access_token' => 'secret-token', 'line_group_id' => 'C123'])->assertSessionHasNoErrors();
+        $this->save(['line_channel_access_token' => 'secret-token', 'line_group_id' => 'C123'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('admin.line_settings.index'));
 
         $this->assertSame('secret-token', $this->house->fresh()->line_channel_access_token);
         $this->assertStringNotContainsString('secret-token', DB::table('houses')->where('id', $this->house->id)->value('line_channel_access_token'));
         $this->assertArrayNotHasKey('line_channel_access_token', $this->house->fresh()->toArray());
-        $this->get('/admin/residents')->assertOk()->assertSee('value="C123"', false)->assertDontSee('secret-token');
+        $this->get('/admin/line-settings')->assertOk()->assertSee('value="C123"', false)->assertDontSee('secret-token');
 
         //トークンを空欄にすると今のトークンを使い続け、グループIDを空にすると解除する
         $this->save(['line_channel_access_token' => '', 'line_group_id' => 'C456']);
