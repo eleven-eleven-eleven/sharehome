@@ -71,6 +71,9 @@ return [
 
     'timezone' => 'Asia/Tokyo',
 
+    //HTTPSやアクセス元IPの情報を信頼する転送元（本番のCloudflare Tunnel用）
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

@@ -10,3 +10,6 @@ docker-compose.yml.bak
 
 # Claude Codeの個人用設定（APIキーなどが入ることがある）
 /.claude/settings.local.json
+
+# 本番用の環境設定（ひな形は .env.production.example）
+/.env.production

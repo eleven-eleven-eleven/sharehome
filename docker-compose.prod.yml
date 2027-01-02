@@ -1,0 +1,118 @@
+# 本番用の構成。deploy/deploy.sh から使う（開発用は docker-compose.yml）
+# 外部に開けるポートはなく、Cloudflare Tunnel（cloudflared）を通してだけアクセスできる
+name: sharehome-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m" # ログでディスクがいっぱいになるのを防ぐ
+    max-file: "3"
+
+services:
+  web:
+    image: sharehome-web:prod
+    build:
+      context: .
+      dockerfile: docker/prod/Dockerfile
+    environment: &app-environment
+      TZ: Asia/Tokyo
+      APP_NAME: ShareHome
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?.env.production の APP_KEY を設定してください}
+      APP_URL: ${APP_URL:?.env.production の APP_URL を設定してください}
+      # webに直接つながるのは同じネットワークのcloudflaredだけなので、転送元として信頼する
+      TRUSTED_PROXIES: "*"
+      SESSION_SECURE_COOKIE: "true"
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: sharehome
+      DB_USERNAME: sharehome
+      DB_PASSWORD: ${DB_PASSWORD:?.env.production の DB_PASSWORD を設定してください}
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: log
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      LLM_PROVIDER: openai
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    volumes:
+      - storage_app:/var/www/root/storage/app # アップロードされた画像・資料
+      - storage_sessions:/var/www/root/storage/framework/sessions # 更新してもログイン状態を保つ
+    networks: [edge, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    logging: *logging
+
+  # キューに入ったLINE通知を送るワーカー（webと同じイメージを使う）
+  queue:
+    image: sharehome-web:prod
+    command: su -s /bin/sh www-data -c 'exec php artisan queue:work --sleep=3 --max-time=3600'
+    init: true
+    stop_signal: SIGTERM # ApacheのイメージはSIGWINCHで止まる設定のため、上書きする
+    environment: *app-environment
+    networks: [edge, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+  db:
+    image: mysql:8.0
+    # メモリ2GBのサーバーに収まるよう、使用量を抑える
+    command: >-
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --performance-schema=OFF
+      --innodb-buffer-pool-size=128M
+      --skip-log-bin
+    environment:
+      TZ: Asia/Tokyo
+      MYSQL_DATABASE: sharehome
+      MYSQL_USER: sharehome
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env.production の DB_PASSWORD を設定してください}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks: [backend]
+    healthcheck:
+      # 初期化中の一時的な起動を「準備完了」と誤認しないよう、TCPで接続を確かめる
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u sharehome -p\"$$MYSQL_PASSWORD\" -e 'SELECT 1' sharehome"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    logging: *logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  edge:
+  backend:
+    internal: true # dbは外部と通信しない
+
+volumes:
+  mysql_data:
+  storage_app:
+  storage_sessions:
