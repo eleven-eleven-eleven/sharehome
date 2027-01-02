@@ -1,0 +1,14 @@
+FROM php:8.3-apache
+
+COPY ./php.ini /usr/local/etc/php/
+COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git unzip zip curl \
+    && apt-get -y clean \
+    && docker-php-ext-install pdo_mysql \
+    && a2enmod rewrite \
+    && sed -i 's!/var/www/html!/var/www/root/public!g' /etc/apache2/sites-available/000-default.conf
+
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y nodejs
